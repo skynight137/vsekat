@@ -121,21 +121,21 @@ class SettingFragment : PreferenceFragmentCompat() {
         invalidHideState {
             val rootHidePreference: Preference = (findPreference("root_hide")!!)
             val hideRoot = AppManager.mBlackBoxLoader.hideRoot()
-            rootHidePreference.setDefaultValue(hideRoot)
+            (rootHidePreference as? SwitchPreferenceCompat)?.isChecked = hideRoot
             rootHidePreference
         }
 
         invalidHideState {
             val daemonPreference: Preference = (findPreference("daemon_enable")!!)
             val mDaemonEnable = AppManager.mBlackBoxLoader.daemonEnable()
-            daemonPreference.setDefaultValue(mDaemonEnable)
+            (daemonPreference as? SwitchPreferenceCompat)?.isChecked = mDaemonEnable
             daemonPreference
         }
 
         invalidHideState {
             val disableFlagSecurePreference: Preference = (findPreference("disable_flag_secure")!!)
             val mDisableFlagSecure = AppManager.mBlackBoxLoader.disableFlagSecure()
-            disableFlagSecurePreference.setDefaultValue(mDisableFlagSecure)
+            (disableFlagSecurePreference as? SwitchPreferenceCompat)?.isChecked = mDisableFlagSecure
             disableFlagSecurePreference
         }
 
@@ -322,7 +322,8 @@ class SettingFragment : PreferenceFragmentCompat() {
                 }
             }
 
-            toast(R.string.restart_module)
+            // Daemon applies immediately; the others need a restart.
+            if (preference.key != "daemon_enable") toast(R.string.restart_module)
             return@setOnPreferenceChangeListener true
         }
     }

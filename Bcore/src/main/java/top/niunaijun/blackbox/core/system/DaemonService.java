@@ -18,6 +18,8 @@ import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 public class DaemonService extends Service {
     public static final String TAG = "DaemonService";
+    public static final String EXTRA_FOREGROUND = "top.niunaijun.blackbox.extra.DAEMON_FOREGROUND";
+    public static final String ACTION_DEMOTE = "top.niunaijun.blackbox.action.DAEMON_DEMOTE";
     private static final int NOTIFY_ID = BlackBoxCore.getHostPkg().hashCode();
     private static final String CHANNEL_ID = "blackbox_daemon_channel";
     private static final String CHANNEL_NAME = "VSekat Daemon Service";
@@ -26,6 +28,11 @@ public class DaemonService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    /** Foreground only when daemon is enabled / temporarily acquired. */
+    public static boolean shouldForeground(String action, boolean extraForeground) {
+        return extraForeground && !ACTION_DEMOTE.equals(action);
     }
 
     @Override
@@ -44,20 +51,24 @@ public class DaemonService extends Service {
         Log.d(TAG, "DaemonService onStartCommand");
         
         try {
-            
-            Intent innerIntent = new Intent(this, DaemonInnerService.class);
-            startService(innerIntent);
-            
-            
-            if (BuildCompat.isOreo()) {
+            boolean foreground = shouldForeground(
+                    intent != null ? intent.getAction() : null,
+                    intent != null && intent.getBooleanExtra(EXTRA_FOREGROUND, false));
+            if (foreground) {
                 if (!startForegroundService()) {
                     Log.w(TAG, "Failed to start foreground service, falling back to regular service");
                     return START_STICKY;
                 }
+                Log.d(TAG, "DaemonService foreground (daemon enabled)");
+                return START_STICKY;
             }
-            
-            Log.d(TAG, "DaemonService started successfully");
-            return START_STICKY;
+            // Daemon disabled: this start only bootstraps the :black server
+            // process. No foreground notification, and demote/stop so a
+            // previously foreground instance disappears immediately.
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            stopSelf();
+            Log.d(TAG, "DaemonService demoted (daemon disabled)");
+            return START_NOT_STICKY;
             
         } catch (Exception e) {
             Log.e(TAG, "Error starting DaemonService: " + e.getMessage(), e);
@@ -69,6 +80,7 @@ public class DaemonService extends Service {
     @Override
     public void onDestroy() {
         Log.d(TAG, "DaemonService onDestroy");
+        stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }
 

@@ -20,14 +20,14 @@ internal object PackageOperationDaemon {
             ?: false
         if (running) return false
 
-        ContextCompat.startForegroundService(context, Intent(context, DaemonService::class.java))
-        Log.i(TAG, "Started BlackBox daemon for a package operation")
+        ContextCompat.startForegroundService(context, Intent(context, DaemonService::class.java).putExtra(DaemonService.EXTRA_FOREGROUND, true))
+        Log.i(TAG, "Started VSekat daemon for a package operation")
         return !keepEnabledByUser
     }
 
     fun release(context: Context, stopTemporaryDaemon: Boolean) {
         if (!stopTemporaryDaemon) return
         val stopped = context.stopService(Intent(context, DaemonService::class.java))
-        Log.i(TAG, "Stopped temporary BlackBox daemon: $stopped")
+        Log.i(TAG, "Stopped temporary VSekat daemon: $stopped")
     }
 }

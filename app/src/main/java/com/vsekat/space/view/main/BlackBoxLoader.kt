@@ -2,6 +2,9 @@ package com.vsekat.space.view.main
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import top.niunaijun.blackbox.core.system.DaemonService
 import android.util.Log
 import java.io.File
 import top.niunaijun.blackbox.BlackBoxCore
@@ -74,6 +77,17 @@ class BlackBoxLoader {
     fun invalidDaemonEnable(enable: Boolean) {
         try {
             this.mDaemonEnable = enable
+            val ctx = App.getContext()
+            val intent = Intent(ctx, DaemonService::class.java)
+                .putExtra(DaemonService.EXTRA_FOREGROUND, enable)
+            if (enable) {
+                ContextCompat.startForegroundService(ctx, intent)
+            } else {
+                // Demote now: foreground notification must disappear
+                // immediately, not after an app restart.
+                intent.action = DaemonService.ACTION_DEMOTE
+                ctx.startService(intent)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error setting daemonEnable: ${e.message}")
         }

@@ -477,6 +477,15 @@ public class BlackBoxCore extends ClientConfiguration {
     }
     
     
+    private void startDaemonService(Intent intent) {
+        boolean foreground = intent.getBooleanExtra(DaemonService.EXTRA_FOREGROUND, false);
+        if (foreground && BuildCompat.isOreo()) {
+            getContext().startForegroundService(intent);
+        } else {
+            getContext().startService(intent);
+        }
+    }
+
     private void startBlackProcess() {
         try {
             Slog.d(TAG, "Starting black process...");
@@ -515,7 +524,7 @@ public class BlackBoxCore extends ClientConfiguration {
                     }
                     
                     if (BuildCompat.isOreo()) {
-                        getContext().startForegroundService(intent);
+                        startDaemonService(intent);
                         Slog.d(TAG, "Started DaemonService as foreground service");
                         serviceStarted = true;
                     } else {
@@ -609,7 +618,7 @@ public class BlackBoxCore extends ClientConfiguration {
                     try {
                         Slog.d(TAG, "Executing delayed retry for DaemonService");
                         if (BuildCompat.isOreo()) {
-                            getContext().startForegroundService(intent);
+                            startDaemonService(intent);
                         } else {
                             getContext().startService(intent);
                         }
@@ -729,6 +738,7 @@ public class BlackBoxCore extends ClientConfiguration {
             if (alternativeContext != null) {
                 Intent intent = new Intent();
                 intent.setClass(alternativeContext, DaemonService.class);
+            intent.putExtra(DaemonService.EXTRA_FOREGROUND, mClientConfiguration != null && mClientConfiguration.isEnableDaemonService());
                 alternativeContext.startService(intent);
                 Slog.d(TAG, "Alternative context startup successful");
                 return;
@@ -743,6 +753,7 @@ public class BlackBoxCore extends ClientConfiguration {
             if (appContext != null && appContext != getContext()) {
                 Intent intent = new Intent();
                 intent.setClass(appContext, DaemonService.class);
+            intent.putExtra(DaemonService.EXTRA_FOREGROUND, mClientConfiguration != null && mClientConfiguration.isEnableDaemonService());
                 appContext.startService(intent);
                 Slog.d(TAG, "Application context startup successful");
                 return;
@@ -914,7 +925,7 @@ public class BlackBoxCore extends ClientConfiguration {
                             }
                             
                             if (BuildCompat.isOreo()) {
-                                getContext().startForegroundService(intent);
+                                startDaemonService(intent);
                                 Slog.d(TAG, "Started DaemonService as foreground service in server process");
                                 serviceStarted = true;
                             } else {
@@ -1983,7 +1994,7 @@ public class BlackBoxCore extends ClientConfiguration {
                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             
                             if (BuildCompat.isOreo()) {
-                                getContext().startForegroundService(intent);
+                                startDaemonService(intent);
                             } else {
                                 getContext().startService(intent);
                             }
@@ -2010,6 +2021,7 @@ public class BlackBoxCore extends ClientConfiguration {
             if (alternativeContext != null) {
                 Intent intent = new Intent();
                 intent.setClass(alternativeContext, DaemonService.class);
+            intent.putExtra(DaemonService.EXTRA_FOREGROUND, mClientConfiguration != null && mClientConfiguration.isEnableDaemonService());
                 alternativeContext.startService(intent);
                 Slog.d(TAG, "Alternative context startup successful for server process");
                 return;
@@ -2024,6 +2036,7 @@ public class BlackBoxCore extends ClientConfiguration {
             if (appContext != null && appContext != getContext()) {
                 Intent intent = new Intent();
                 intent.setClass(appContext, DaemonService.class);
+            intent.putExtra(DaemonService.EXTRA_FOREGROUND, mClientConfiguration != null && mClientConfiguration.isEnableDaemonService());
                 appContext.startService(intent);
                 Slog.d(TAG, "Application context startup successful for server process");
                 return;
@@ -2066,7 +2079,7 @@ public class BlackBoxCore extends ClientConfiguration {
                             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                             
                             if (BuildCompat.isOreo()) {
-                                getContext().startForegroundService(intent);
+                                startDaemonService(intent);
                             } else {
                                 getContext().startService(intent);
                             }
@@ -2097,7 +2110,7 @@ public class BlackBoxCore extends ClientConfiguration {
                     try {
                         Slog.d(TAG, "Executing delayed server retry for DaemonService");
                         if (BuildCompat.isOreo()) {
-                            getContext().startForegroundService(intent);
+                            startDaemonService(intent);
                         } else {
                             getContext().startService(intent);
                         }
