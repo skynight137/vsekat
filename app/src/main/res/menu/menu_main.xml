@@ -9,6 +9,11 @@
             app:showAsAction="never" />
 
     <item
+        android:id="@+id/main_diagnostics"
+        android:title="@string/diagnostics_title"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/fake_location"
         android:title="@string/fake_location"
         app:showAsAction="never" />
