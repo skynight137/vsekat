@@ -9,8 +9,8 @@ pluginManagement {
         }
     }
     repositories {
-        // Official sources only (Xi, 2026-12-28): no Aliyun mirrors,
-        // no JitPack/Gitee. Legacy GitHub/Gitee-only libraries were
+        // Official sources only (Xi, 2026-12-28): no third-party mirrors.
+        // Legacy GitHub-only libraries were
         // replaced with in-house implementations under
         // com.vsekat.space.widget / Bcore HiddenApiBypass.
         google {
