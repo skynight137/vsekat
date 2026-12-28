@@ -30,11 +30,6 @@ public class DaemonService extends Service {
         return null;
     }
 
-    /** Foreground only when daemon is enabled / temporarily acquired. */
-    public static boolean shouldForeground(String action, boolean extraForeground) {
-        return extraForeground && !ACTION_DEMOTE.equals(action);
-    }
-
     @Override
     public void onCreate() {
         super.onCreate();
@@ -51,7 +46,7 @@ public class DaemonService extends Service {
         Log.d(TAG, "DaemonService onStartCommand");
         
         try {
-            boolean foreground = shouldForeground(
+            boolean foreground = DaemonPolicy.shouldForeground(
                     intent != null ? intent.getAction() : null,
                     intent != null && intent.getBooleanExtra(EXTRA_FOREGROUND, false));
             if (foreground) {

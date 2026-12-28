@@ -8,13 +8,13 @@ import org.junit.Test;
 public class DaemonServiceTest {
     @Test
     public void foregroundOnlyWhenEnabled() {
-        assertTrue(DaemonService.shouldForeground(null, true));
-        assertFalse(DaemonService.shouldForeground(null, false));
+        assertTrue(DaemonPolicy.shouldForeground(null, true));
+        assertFalse(DaemonPolicy.shouldForeground(null, false));
     }
 
     @Test
     public void demoteAlwaysWins() {
-        assertFalse(DaemonService.shouldForeground(DaemonService.ACTION_DEMOTE, true));
-        assertFalse(DaemonService.shouldForeground(DaemonService.ACTION_DEMOTE, false));
+        assertFalse(DaemonPolicy.shouldForeground(DaemonService.ACTION_DEMOTE, true));
+        assertFalse(DaemonPolicy.shouldForeground(DaemonService.ACTION_DEMOTE, false));
     }
 }
