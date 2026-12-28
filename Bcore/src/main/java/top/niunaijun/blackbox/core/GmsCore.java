@@ -4,6 +4,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -49,6 +50,9 @@ public class GmsCore {
         return GOOGLE_APP.contains(str) || GOOGLE_SERVICE.contains(str);
     }
 
+    /** Core trio Play needs, in dependency order: GSF, Play services, Play Store. */
+    public static final String[] CORE_PACKAGES = {GSF_PKG, GMS_PKG, VENDING_PKG};
+
     private static InstallResult installPackages(Set<String> list, int userId) {
         BlackBoxCore blackBoxCore = BlackBoxCore.get();
         for (String packageName : list) {
@@ -58,7 +62,6 @@ public class GmsCore {
             try {
                 BlackBoxCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
             } catch (PackageManager.NameNotFoundException e) {
-                
                 continue;
             }
             InstallResult installResult = blackBoxCore.installPackageAsUser(packageName, userId);
@@ -69,6 +72,13 @@ public class GmsCore {
         return new InstallResult();
     }
 
+    private static boolean isCorePackage(String packageName) {
+        for (String core : CORE_PACKAGES) {
+            if (core.equals(packageName)) return true;
+        }
+        return false;
+    }
+
     private static void uninstallPackages(Set<String> list, int userId) {
         BlackBoxCore blackBoxCore = BlackBoxCore.get();
         for (String packageName : list) {
@@ -77,17 +87,40 @@ public class GmsCore {
     }
 
     public static InstallResult installGApps(int userId) {
-        Set<String> googleApps = new HashSet<>();
-
-        googleApps.addAll(GOOGLE_SERVICE);
-        googleApps.addAll(GOOGLE_APP);
-
-        InstallResult installResult = installPackages(googleApps, userId);
-        if (!installResult.success) {
-            uninstallGApps(userId);
-            return installResult;
+        // Core trio first, in order. A core failure is reported with the
+        // package named and nothing is rolled back silently: the old
+        // unordered all-or-nothing install let one obscure optional
+        // package (setupwizard, partnersetup, ...) uninstall GMS and
+        // Play Store again, so Play could never open in the space.
+        for (String packageName : CORE_PACKAGES) {
+            if (BlackBoxCore.get().isInstalled(packageName, userId)) {
+                continue;
+            }
+            try {
+                BlackBoxCore.getContext().getPackageManager()
+                        .getApplicationInfo(packageName, 0);
+            } catch (PackageManager.NameNotFoundException e) {
+                return new InstallResult().installError(packageName,
+                        packageName + " is not installed on the host device");
+            }
+            InstallResult result = BlackBoxCore.get()
+                    .installPackageAsUser(packageName, userId);
+            if (!result.success) {
+                return result;
+            }
         }
-        return installResult;
+        // Optional Google packages are best-effort: log-and-continue,
+        // never roll back the working core trio.
+        Set<String> optional = new LinkedHashSet<>();
+        optional.addAll(GOOGLE_SERVICE);
+        optional.addAll(GOOGLE_APP);
+        optional.removeIf(GmsCore::isCorePackage);
+        InstallResult optionalResult = installPackages(optional, userId);
+        if (!optionalResult.success) {
+            android.util.Log.w(TAG, "Optional GApps package failed (core trio kept): "
+                    + optionalResult.msg);
+        }
+        return new InstallResult();
     }
 
     public static void uninstallGApps(int userId) {
@@ -184,6 +217,14 @@ public class GmsCore {
     }
 
     public static boolean isInstalledGoogleService(int userId) {
-        return BlackBoxCore.get().isInstalled(GMS_PKG, userId);
+        // GMS counts as installed only when the whole core trio is in the
+        // space; GMS alone (Play Store missing) left the toggle showing
+        // on while Play could not open.
+        for (String packageName : CORE_PACKAGES) {
+            if (!BlackBoxCore.get().isInstalled(packageName, userId)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

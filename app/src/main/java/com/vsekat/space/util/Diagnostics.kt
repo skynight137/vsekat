@@ -68,7 +68,14 @@ object Diagnostics {
             val core = BlackBoxCore.get()
             for (user in core.users) {
                 appendLine("Space user ${user.id}:")
-                appendLine("  GMS installed: ${core.isInstallGms(user.id)}")
+                appendLine("  GMS installed (trio): ${core.isInstallGms(user.id)}")
+                for (pkg in listOf(
+                    "com.google.android.gsf",
+                    "com.google.android.gms",
+                    "com.android.vending"
+                )) {
+                    appendLine("    $pkg: ${core.isInstalled(pkg, user.id)}")
+                }
                 try {
                     val p = DeviceSpoofManager.getProfile(user.id)
                     appendLine("  Spoofing: ${p.manufacturer} ${p.model} androidId=${p.androidId}")

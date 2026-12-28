@@ -804,6 +804,9 @@ class MainActivity : LoadingActivity() {
                 R.id.main_setting -> {
                     SettingActivity.start(this)
                 }
+                R.id.main_diagnostics -> {
+                    com.vsekat.space.view.setting.DiagnosticsActivity.start(this)
+                }
                 R.id.fake_location -> {
                     
                     val intent = Intent(this, FakeManagerActivity::class.java)

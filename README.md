@@ -65,7 +65,7 @@ for upstream attribution and history.
   install permission is granted once; otherwise Android's
   install prompt is the fallback. Toggle in Settings → Auto
   update; manual "Check for updates now" also there
-- Diagnostics (Settings → Support): **Quick diagnostics** writes a
+- Diagnostics (home overflow menu, or Settings → Support): **Quick diagnostics** writes a
   small current-status report (app/Android/device, spaces + guests,
   GMS status, spoofing per space, daemon, storage); **Record logs**
   captures only the window between start and stop while you reproduce

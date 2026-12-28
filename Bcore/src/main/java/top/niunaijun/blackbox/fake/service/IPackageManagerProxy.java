@@ -352,7 +352,13 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             }
             
             
-            if ("com.android.vending".equals(packageName)) {
+            // Play Store installed in this space (GMS trio) must report its
+            // real virtual PackageInfo below; the fake stub is only an
+            // installer-identity fallback when vending is not installed.
+            // Returning the stale fake unconditionally broke Play/GMS
+            // signature+version checks even with GMS enabled.
+            if ("com.android.vending".equals(packageName)
+                    && !BlackBoxCore.get().isInstalled(packageName, BlackBoxCore.getUserId())) {
                 PackageInfo fake = createFakeGooglePlayServicesPackageInfo();
                 // Privacy-first (OG): by default keep Play Store fully fake.
                 // If needed for compatibility, allow an explicit opt-in fallback.

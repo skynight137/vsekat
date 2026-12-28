@@ -7,7 +7,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceManager
 import androidx.preference.Preference
-import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import top.niunaijun.blackbox.BlackBoxCore
@@ -24,85 +23,93 @@ import com.vsekat.space.view.gms.GmsManagerActivity
 
 class SettingFragment : PreferenceFragmentCompat() {
 
-    // Collapsible categories: remembered expand state, closed by default
-    // except General. Search forces matching categories open and restores
-    // the remembered state when cleared.
-    private val expandedState = mutableMapOf<String, Boolean>()
-    private var searching = false
+    // Collapsible sections. Headers are plain Preferences (key cat_*),
+    // NOT PreferenceCategory: a category header row does not reliably
+    // receive taps, which left sections stuck collapsed live. State is
+    // applied in onCreatePreferences, before the list first renders, so
+    // opening Settings shows the remembered state with no
+    // expand-then-collapse flicker. Search forces matching sections
+    // open; clearing restores the remembered state.
+    private data class Section(val header: Preference, val children: MutableList<Preference>)
+
+    private var sections: List<Section> = emptyList()
+    private lateinit var sectionsState: SettingsSectionsState
+    private val searchMatches = mutableMapOf<String, Boolean>()
 
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.setPadding(0, 0, 0, 24)
         listView.clipToPadding = false
         setDividerHeight(0)
-        initCollapsibleCategories()
     }
 
-    private fun categories(): List<PreferenceCategory> {
-        val screen = preferenceScreen ?: return emptyList()
-        return (0 until screen.preferenceCount)
-                .map { screen.getPreference(it) }
-                .filterIsInstance<PreferenceCategory>()
-    }
-
-    private fun initCollapsibleCategories() {
+    private fun initCollapsibleSections() {
+        val screen = preferenceScreen ?: return
+        val built = mutableListOf<Section>()
+        for (i in 0 until screen.preferenceCount) {
+            val pref = screen.getPreference(i)
+            if (pref.key?.startsWith("cat_") == true) {
+                built.add(Section(pref, mutableListOf()))
+            } else {
+                built.lastOrNull()?.children?.add(pref)
+            }
+        }
+        sections = built
         val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        for (cat in categories()) {
-            val key = cat.key ?: continue
-            val expanded = sp.getBoolean("settings_expanded_$key", key == "cat_general")
-            expandedState[key] = expanded
-            // PreferenceCategory is not selectable by default; without this
-            // the header row never receives clicks and collapsible is dead.
-            cat.isSelectable = true
-            applyCategoryVisibility(cat, expanded)
-            cat.setOnPreferenceClickListener {
-                if (searching) return@setOnPreferenceClickListener true
-                val now = !(expandedState[key] ?: false)
-                expandedState[key] = now
+        sectionsState = SettingsSectionsState(
+            sections.associate { section ->
+                val key = section.header.key
+                key to sp.getBoolean("settings_expanded_$key", key == "cat_general")
+            }
+        )
+        for (section in sections) {
+            section.header.isSelectable = true
+            section.header.setOnPreferenceClickListener {
+                val key = section.header.key
+                val now = sectionsState.toggle(key)
+                    ?: return@setOnPreferenceClickListener true
                 sp.edit().putBoolean("settings_expanded_$key", now).apply()
-                applyCategoryVisibility(cat, now)
+                applySections()
                 true
             }
         }
+        applySections()
     }
 
-    private fun applyCategoryVisibility(cat: PreferenceCategory, expanded: Boolean) {
-        for (i in 0 until cat.preferenceCount) {
-            cat.getPreference(i).isVisible = expanded
+    private fun applySections() {
+        for (section in sections) {
+            val key = section.header.key
+            val hasMatch = section.children.any { searchMatches[it.key] == true }
+            section.header.isVisible = sectionsState.headerVisible(hasMatch)
+            section.header.summary = sectionsState.chevron(key)
+            for (child in section.children) {
+                child.isVisible =
+                    sectionsState.childVisible(key, searchMatches[child.key] == true)
+            }
         }
-        val base = cat.title?.toString()?.removeSuffix("  ▾")?.removeSuffix("  ▸")
-        cat.title = base + if (expanded) "  ▾" else "  ▸"
     }
 
     /** Returns number of matching settings; blank query restores state. */
     fun filterSettings(query: String): Int {
+        if (!::sectionsState.isInitialized) return -1
         val q = query.trim().lowercase()
         if (q.isEmpty()) {
-            searching = false
-            for (cat in categories()) {
-                cat.isVisible = true
-                applyCategoryVisibility(cat, expandedState[cat.key] ?: false)
-            }
+            sectionsState.setSearching(false)
+            searchMatches.clear()
+            applySections()
             return -1
         }
-        searching = true
+        sectionsState.setSearching(true)
         var matches = 0
-        for (cat in categories()) {
-            var catMatches = 0
-            for (i in 0 until cat.preferenceCount) {
-                val pref = cat.getPreference(i)
-                val hit = (pref.title?.toString()?.lowercase()?.contains(q) == true) ||
-                        (pref.summary?.toString()?.lowercase()?.contains(q) == true)
-                pref.isVisible = hit
-                if (hit) catMatches++
+        for (section in sections) {
+            for (child in section.children) {
+                val hit = (child.title?.toString()?.lowercase()?.contains(q) == true) ||
+                        (child.summary?.toString()?.lowercase()?.contains(q) == true)
+                searchMatches[child.key] = hit
+                if (hit) matches++
             }
-            cat.isVisible = catMatches > 0
-            if (catMatches > 0) {
-                val base = cat.title?.toString()?.removeSuffix("  ▾")?.removeSuffix("  ▸")
-                cat.title = base + "  ▾"
-            }
-            matches += catMatches
         }
+        applySections()
         return matches
     }
 
@@ -110,6 +117,7 @@ class SettingFragment : PreferenceFragmentCompat() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.setting, rootKey)
 
+        initCollapsibleSections()
         initGms()
 
         initThemeMode()

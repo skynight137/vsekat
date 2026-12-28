@@ -169,6 +169,7 @@
     <string name="wipe_gms_hint">This will wipe Google Play and all installed additions to it completely.</string>
     <string name="no_gms">Currently, there is no Google service environment on mobile phones.</string>
 
+    <string name="diagnostics_title">Diagnostics</string>
     <string name="diagnostics_quick">Quick diagnostics</string>
     <string name="diagnostics_quick_summary">Small current-status report (version, spaces, GMS, spoofing, storage). No log dump.</string>
     <string name="diagnostics_record">Record logs</string>

@@ -29,7 +29,8 @@ class DiagnosticsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.diagnostics_logs_title, true)
+        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.diagnostics_title, true)
+        initActions()
         viewBinding.deleteAll.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.diagnostics_delete_all)
@@ -49,7 +50,62 @@ class DiagnosticsActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshRecordButton()
         refresh()
+    }
+
+    // Quick report + record start/stop live here too, not only in
+    // Settings, so logs stay reachable even if Settings is broken.
+    private fun initActions() {
+        viewBinding.quick.setOnClickListener {
+            Thread {
+                val file = try {
+                    Diagnostics.quickReport(this)
+                } catch (_: Exception) {
+                    null
+                }
+                runOnUiThread {
+                    if (file != null) {
+                        toast(getString(R.string.diagnostics_saved, file.name))
+                        refresh()
+                    } else {
+                        toast(R.string.share_logs_failed)
+                    }
+                }
+            }.start()
+        }
+        viewBinding.record.setOnClickListener {
+            if (Diagnostics.isRecording(this)) {
+                Thread {
+                    val file = try {
+                        Diagnostics.stopRecording(this)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    runOnUiThread {
+                        refreshRecordButton()
+                        if (file != null) {
+                            toast(getString(R.string.diagnostics_saved, file.name))
+                            refresh()
+                        } else {
+                            toast(R.string.share_logs_failed)
+                        }
+                    }
+                }.start()
+            } else {
+                Diagnostics.startRecording(this)
+                refreshRecordButton()
+                toast(R.string.diagnostics_recording)
+            }
+        }
+        refreshRecordButton()
+    }
+
+    private fun refreshRecordButton() {
+        viewBinding.record.setText(
+            if (Diagnostics.isRecording(this)) R.string.diagnostics_record_stop
+            else R.string.diagnostics_record
+        )
     }
 
     private fun refresh() {

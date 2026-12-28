@@ -2,9 +2,11 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory
+    <Preference
             android:key="cat_general"
-            app:title="@string/settings_cat_general">
+            android:layout="@layout/preference_section_header"
+            android:title="@string/settings_cat_general"
+            app:persistent="false" />
 
         <Preference
                 android:key="gms_manager"
@@ -28,11 +30,12 @@
                 app:icon="@drawable/ic_set_shield"
                 app:title="@string/disable_flag_secure"
                 app:summary="@string/disable_flag_secure_summary" />
-    </PreferenceCategory>
 
-    <PreferenceCategory
+    <Preference
             android:key="cat_appearance"
-            app:title="@string/settings_cat_appearance">
+            android:layout="@layout/preference_section_header"
+            android:title="@string/settings_cat_appearance"
+            app:persistent="false" />
 
         <ListPreference
                 app:key="theme_mode"
@@ -64,11 +67,12 @@
                 android:icon="@drawable/ic_set_update"
                 android:title="@string/check_update"
                 android:summary="@string/check_update_summary" />
-    </PreferenceCategory>
 
-    <PreferenceCategory
+    <Preference
             android:key="cat_compat"
-            app:title="@string/settings_cat_compat">
+            android:layout="@layout/preference_section_header"
+            android:title="@string/settings_cat_compat"
+            app:persistent="false" />
 
         <SwitchPreferenceCompat
                 app:key="host_signing_fallback"
@@ -83,11 +87,12 @@
                 app:title="@string/freeze_app_instantly_title"
                 app:summary="@string/freeze_app_instantly_summary"
                 app:defaultValue="false" />
-    </PreferenceCategory>
 
-    <PreferenceCategory
+    <Preference
             android:key="cat_support"
-            app:title="@string/settings_cat_support">
+            android:layout="@layout/preference_section_header"
+            android:title="@string/settings_cat_support"
+            app:persistent="false" />
 
         <Preference
                 android:key="diagnostics_quick"
@@ -106,11 +111,12 @@
                 android:icon="@drawable/ic_set_info"
                 android:title="@string/diagnostics_logs_title"
                 android:summary="@string/diagnostics_logs_summary" />
-    </PreferenceCategory>
 
-    <PreferenceCategory
+    <Preference
             android:key="cat_about"
-            app:title="@string/about_title">
+            android:layout="@layout/preference_section_header"
+            android:title="@string/about_title"
+            app:persistent="false" />
 
         <Preference
                 android:key="about_owner"
@@ -152,6 +158,5 @@
                 android:icon="@drawable/ic_set_info"
                 android:title="@string/about_ai_note_title"
                 android:summary="@string/about_ai_note_summary" />
-    </PreferenceCategory>
 
 </PreferenceScreen>
