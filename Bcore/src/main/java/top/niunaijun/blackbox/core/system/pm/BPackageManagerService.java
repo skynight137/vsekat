@@ -2046,6 +2046,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                             });
                     InstallStagingCleanup.Result stagingCleanup =
                             InstallStagingCleanup.cleanup(BEnvironment.getCacheDir());
+                    sweepOrphanPackageDirs();
                     for (String remainingPath : stagingCleanup.remainingPaths) {
                         issues.add(new InstallBackupRecovery.RecoveryIssue("",
                                 "Could not remove interrupted APK staging artifact at " + remainingPath));
@@ -2058,6 +2059,64 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                     Slog.e(TAG, "Could not scan interrupted install backups", recoveryError);
                 }
             }
+        }
+    }
+
+    /**
+     * Removes per-space data/external dirs of packages no longer
+     * registered in that space (leftovers from old uninstalls), plus
+     * app dirs with no package.conf and no registration. Registered
+     * packages and other spaces are never touched.
+     */
+    private void sweepOrphanPackageDirs() {
+        try {
+            java.util.Set<String> registeredAny = new java.util.HashSet<>();
+            synchronized (mPackages) {
+                registeredAny.addAll(mPackages.keySet());
+            }
+            int removed = OrphanPackageDirs.sweep(
+                    BEnvironment.getAppRootDir(), registeredAny, true);
+            java.util.Set<Integer> userIds = new java.util.HashSet<>();
+            for (File root : new File[]{
+                    new File(BEnvironment.getVirtualRoot(), "data/user"),
+                    new File(BEnvironment.getVirtualRoot(), "data/user_de")}) {
+                File[] users = root.listFiles();
+                if (users != null) {
+                    for (File user : users) {
+                        try {
+                            userIds.add(Integer.parseInt(user.getName()));
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+            for (int userId : userIds) {
+                java.util.Set<String> registered = new java.util.HashSet<>();
+                synchronized (mPackages) {
+                    for (BPackageSettings ps : mPackages.values()) {
+                        if (ps.getInstalled(userId)
+                                || ps.getInstalled(BUserHandle.USER_ALL)) {
+                            registered.add(ps.pkg.packageName);
+                        }
+                    }
+                }
+                removed += OrphanPackageDirs.sweep(
+                        BEnvironment.getUserDir(userId), registered, false);
+                removed += OrphanPackageDirs.sweep(
+                        new File(BEnvironment.getVirtualRoot(),
+                                "data/user_de/" + userId), registered, false);
+                removed += OrphanPackageDirs.sweep(
+                        new File(BEnvironment.getExternalUserDir(userId),
+                                "Android/data"), registered, false);
+                removed += OrphanPackageDirs.sweep(
+                        new File(BEnvironment.getExternalUserDir(userId),
+                                "Android/obb"), registered, false);
+            }
+            if (removed > 0) {
+                Slog.i(TAG, "Orphan package dirs removed: " + removed);
+            }
+        } catch (Throwable error) {
+            Slog.w(TAG, "Orphan package dir sweep failed", error);
         }
     }
 
