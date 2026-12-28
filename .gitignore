@@ -32,7 +32,6 @@ logs/
 .tmp_*/
 .venv-pdf/
 tools/
-assets/
 inspiration/
 
 # Markdown notes and local instructions
