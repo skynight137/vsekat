@@ -28,7 +28,7 @@ import java.util.List;
 
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.core.system.user.BUserInfo;
-import com.onebitmonochrome.blacksbbox.view.install.ApkInstallImportActivity;
+import com.vsekat.space.view.install.ApkInstallImportActivity;
 
 @RunWith(AndroidJUnit4.class)
 public class SharedSplitApkImportTest {

@@ -1,147 +1,101 @@
-# Blacks BlackBox - [▣] ᚠᛟᚱᚲ
+# VSekat — Virtual Space
 
-Android app virtualization fork focused on modern Android compatibility and practical validation workflows.
+**Satu HP, banyak ruang.**
 
-**In short**: Android 14+ support, Android 16 network/compat hardening, QoL improvements, and slight privacy hardening!
+VSekat runs apps inside isolated virtual spaces on one phone: each space
+has its own data directory and identity, without registering duplicate
+packages with the system. It is a rebranded, further-developed fork of
+[Blacks-BlackBox](https://github.com/Black00Z/Blacks-BlackBox)
+(Apache-2.0), itself part of the BlackBox / NewBlackbox lineage. See
+[NOTICE](NOTICE) and [docs/upstream-readme.md](docs/upstream-readme.md)
+for upstream attribution and history.
 
+- Package: `com.vsekat.space`
+- Version: 0.1.0 (initial VSekat baseline, upstream v4.9)
+- ABIs: `arm64-v8a`, `armeabi-v7a` (no x86/x86_64 — the engine is ARM-only)
+- minSdk 21, targetSdk 28 (see Known gaps), compileSdk 35
 
-## Why this fork? + Scope
+## Inherited features (upstream, as-is)
 
-I made this fork to make the apps I actually care about usable in a virtualized setup.
+- Android 14+ support, Android 16 network/compatibility hardening
+- Work Profile support
+- APKS / split APK installation
+- Backup / restore / cloning via `.00z` packages, with or without app data
+- Virtual Android IDs stable between launches
+- Per-virtual-process WebView data directory
+- Freeze / auto-freeze
+- Device spoofing: custom device model, manufacturer, and Android ID
+- Adblock via local VPN DNS filter, fake location
 
-- Priority target: BlackBox working in Work Profile + Instagram support
+These are inherited claims from upstream; VSekat device e2e proof is
+tracked per release, not assumed from this list.
 
-- Not everything works yet (and it might never fully do). This fork is deliberately focused on apps I use.
+## Install
 
-- I *might* take requests if an app is genuinely needed.
-- No game support for now (it’s a whole different level of work) besides Hill Climb Racing and Geometry Dash Lite. (Used for testing the BlackBox).
+- **Dev (trial):** rolling `dev` prerelease, asset `VSekat-dev.apk`
+  (+ `.sha256`, `update.json`). Every `main` push overwrites it.
+- **Official:** manual batch releases only, asset `VSekat-<tag>.apk`
+  (+ `.sha256`, `update.json`), published after device e2e on the
+  owner's word. Merges never auto-publish a Latest release.
+- **Obtainium:** add `https://github.com/skynight137/vsekat`, pick the
+  `dev` prerelease for trials or official tags for stable; the stable
+  asset name `VSekat-<tag>.apk` is Obtainium-friendly.
 
+## Build
 
-## Changes vs BlackBox & NewBlackbox
-
-- Work profiles now work 100% in my validation path
-
-- Android 14+/16 compatibility hardening via additional/updated system-service hooks (e.g. Credential Manager, IME/InputMethodManager, telephony registry)
-
-- Privacy-first behavior tightened in PackageManager surfaces, with an explicit opt-in compatibility fallback toggle (`host_signing_fallback`)
-
-## Changelog
-
-<details>
-<summary>15.12.26 - 4.9 - Stable Beta: Browser, WebView, Backup, Restore and more!</summary>
-
-### Adblock via VPN Toggle
-The BBox now blocks ads with a DNS filter through Android’s local VPN. It checks for a new filter list when you turn it on or open BlackBox, then about every 4 hours while BlackBox stays active.
-
-### Backup, Restore, Cloning and Android IDs
-Apps can be exported as `.00z` packages, with or without their data, and restored later! I also made app discovery and APK/APKS installation more reliable. Virtual Android IDs stay the same between launches.
-
-### WebView and Browser
-Every virtual process gets its own WebView data directory. I tested an embedded login and cache flow on Android 12, plus cloned Brave 1.88.136 and Firefox 155.0.1.
-
-### A few more things
-The Freeze button can be moved by holding it, and its position is saved. I also improved Gallery and MediaStore handling.
-
-</details>
-
----
-
----
-
-<details>
-<summary> 10.05.26 - 4.7 Update: .apks support and gallery reworked and updated slightly </summary>
-
-### Gallery . ݁₊ ⊹ . ݁˖ . ݁
-
-Gallery preview now exposes a ```Share to app``` sheet inside Black's B-Box. Images and videos are shared as URIs, and the selected app is started with temporary read permission when it supports the content type. (Beta, at best)
-
-#### APKS / Split APK install
-Added support for installing `.apks` bundles inside Black's B-Box.
-
-If you have a split APK bundle, rename it to `.apks` and install it from inside Black's B-Box through the normal import flow.
-</details>
-
----
-
-<details>
-<summary> 30.03.26 - 4.6 Update: Freezing, Device Spoofing, and Media Sharing  </summary>
-
-### Gallery . ݁₊ ⊹ . ݁˖ . ݁
-
-Added a ```Send to BlackBox Gallery``` share target that lets users send photos and videos from the phone’s gallery into the virtualized B-Box.
-
-Also includes a barebones gallery app inside Black's B-Box. It even plays videos!
-Barebones, but it works!
-
-#### Freeze ₊˚｡⋆❆⋆｡˚₊
-
-Added a freezer button that lets you instantly freeze and kill a running app.
-
-Ending Instagram doomscrolling with a single click. It is satisfying to do to be honest.
->Settings -> ```Freeze App instantly```
-
-Also added an auto-freeze feature that can automatically freeze apps when you leave BlackBox.
->Main view -> Snowflake button
-
-Lastly you can choose per app whether it should be excluded from auto-freeze, so selected apps stay running while everything else is frozen automatically. A bit janky, but it works.
-
->Enable auto-freeze -> Long-press app in Black’s B-Box -> ```Freeze Options```
-
-#### 𝔻𝕖𝕧𝕚𝕔𝕖 𝕊𝕡𝕠𝕠𝕗𝕚𝕟𝕘
-
-Added device spoofing, so apps inside BlackBox can see a custom device model, manufacturer, and Android ID.
->Main view -> More options menu -> ```Device Spoofing```
-</details>
-
----
-
-<details>
-<summary> 27.03.26 - Browser works now </summary>
-
-Brave Browser now runs inside Black’s B-Box on Android 16 (launches successfully and reaches the home/new-tab screen).
-</details>
-
----
-
-## Current status
-
-- Builds successfully with `:app:assembleDebug`
-- Targets physical ARM64 devices as the primary test path
-- Smoke install+launch flow validated for main + work profiles
-- VPN mode intentionally disabled on Android 14+ until full forwarding is implemented, it was simply not working
-
-
-## Project goals (maybe)
-
-- Improve Android 14+/16 app compatibility (system-service enforcement + crash fixes)
-- Keep validation practical: smoke install/launch runs that produce logs + screenshots
-- Support both main profile and work profiles (multi-user aware)
-- Prefer privacy-first defaults, with explicit opt-in compatibility fallbacks when needed
-
-
-## Quick start
+JDK 21, Android SDK (compileSdk 35, NDK 28.2.13676358).
 
 ```bash
 ./gradlew :app:assembleDebug
-
-adb devices
-adb -s YOUR_DEVICE_SERIAL install --user 0 -r app/build/outputs/apk/debug/BlackBox_*_universal-debug.apk
+./gradlew :app:testDebugUnitTest :Bcore:testDebugUnitTest
 ```
 
-Replace `0` with the Android user ID of the work profile when installing there.
+Release builds require signing via env (`KEYSTORE_PATH`,
+`STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) or a local
+`keystore.properties`; without it `assembleRelease` fails loudly —
+never unsigned, never a different key. CI sets epoch-seconds
+`APP_VERSION_CODE` / `APP_VERSION_NAME` so dev and official builds
+install over each other; local fallback is 0.1.0 / 100.
 
-The build includes `arm64-v8a` and `armeabi-v7a`; x86/x86_64 are not currently supported.
+## CI / release policy
 
+- `ci.yml` — PR + push to `main`: unit tests, debug build, package/ABI
+  verification, lint report (report-only until the upstream baseline
+  is lint-cleaned; see Known gaps).
+- `dev.yml` — push to `main` → signed rolling `dev` prerelease.
+- `release.yml` — `workflow_dispatch` only → signed official release
+  with changelog since the previous official tag.
+- Dependabot weekly (Monday), Gradle + GitHub Actions,
+  `open-pull-requests-limit: 20`; patch/minor PRs auto-merge when CI
+  is green, majors stay manual.
 
-## Credits
+## Known gaps (honest)
 
-- Black00Z - Blacks BlackBox
-- ALEX5402 - NewBlackbox
-- asLody - VirtualApp
-- didi - VirtualAPK
-- jmpews - Dobby
-- hexhacking - xDL
-- CodingGay - BlackReflection
-- tiann - FreeReflection
+- **Spoofing is shallow today:** only model / manufacturer / Android ID.
+  Precise per-space identity (advertising/app-set/Widevine IDs,
+  fingerprint, telephony, MAC/BSSID, timezone/locale, screen, sensors,
+  ABI, GL renderer, shader precision — consistent across surfaces) is
+  the main VSekat development work. Inconsistent spoof presets must be
+  fixed or disabled, never shipped as decoration.
+- **ARM only:** no x86/x86_64, so ordinary x86_64 emulator e2e does not
+  work; testing is ARM emulator / device.
+- **targetSdk 28** is old and likely load-bearing for hook
+  compatibility; raising it needs its own strategy + evidence.
+- **Lint is report-only** in CI until the upstream baseline is cleaned.
+- Dependency sources include JitPack and Aliyun mirrors and some old
+  libraries; supply-chain hardening is pending before any wide release.
+- Engine internals keep the upstream `top.niunaijun.blackbox` package
+  (stub class names are load-bearing); only the app identity was
+  rebranded to `com.vsekat.space` / gallery stub `com.vsekat.gallery`.
 
-Made with (a lot of) Legacy Code and AI.
+## Docs rule
+
+Every update syncs the docs in the same change: README features/gaps,
+release notes say what changed since the previous official tag. Stale
+docs are a defect.
+
+## License
+
+Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). VSekat is a
+modified work based on Blacks-BlackBox; modified files are part of the
+VSekat rebrand/development history in this repository.

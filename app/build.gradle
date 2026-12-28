@@ -9,27 +9,30 @@ def releaseSigningPropertiesFile = rootProject.file("keystore.properties")
 if (releaseSigningPropertiesFile.isFile()) {
     releaseSigningPropertiesFile.withInputStream { releaseSigningProperties.load(it) }
 }
-def releaseStoreFilePath = releaseSigningProperties.getProperty("storeFile")
-def releaseStorePassword = releaseSigningProperties.getProperty("storePassword")
-def releaseKeyAlias = releaseSigningProperties.getProperty("keyAlias")
-def releaseKeyPassword = releaseSigningProperties.getProperty("keyPassword")
+// Signing from env (CI secrets, Sky pattern) or local keystore.properties.
+def releaseStoreFilePath = System.getenv("KEYSTORE_PATH") ?: releaseSigningProperties.getProperty("storeFile")
+def releaseStorePassword = System.getenv("STORE_PASSWORD") ?: releaseSigningProperties.getProperty("storePassword")
+def releaseKeyAlias = System.getenv("KEY_ALIAS") ?: releaseSigningProperties.getProperty("keyAlias")
+def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: releaseSigningProperties.getProperty("keyPassword")
 def releaseSigningConfigured = [releaseStoreFilePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
         .every { it != null && !it.trim().isEmpty() }
 
 android {
 
-    namespace 'com.onebitmonochrome.blacksbbox'
+    namespace 'com.vsekat.space'
     compileSdk rootProject.ext.compileSdkVersion
     ndkVersion = "28.2.13676358"
     defaultConfig {
-        applicationId "com.onebitmonochrome.blacksbbox"
+        applicationId "com.vsekat.space"
         if (blackboxDevtest) {
             applicationIdSuffix ".devtest"
         }
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdkVersion
-        versionCode rootProject.ext.versionCode
-        versionName rootProject.ext.versionName
+        // CI sets epoch-seconds APP_VERSION_CODE (monotonic dev/official);
+        // local fallback is rootProject.ext (0.1.0 / 100).
+        versionCode ((System.getenv("APP_VERSION_CODE") ?: System.getProperty("APP_VERSION_CODE"))?.toInteger() ?: rootProject.ext.versionCode)
+        versionName (System.getenv("APP_VERSION_NAME") ?: System.getProperty("APP_VERSION_NAME") ?: rootProject.ext.versionName)
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -81,7 +84,7 @@ android {
 
     applicationVariants.configureEach { variant ->
         variant.outputs.configureEach { output ->
-            output.outputFileName = "BlackBox_${variant.versionName}_${output.baseName}.apk"
+            output.outputFileName = "VSekat_${variant.versionName}_${output.baseName}.apk"
         }
     }
 }
@@ -90,7 +93,7 @@ tasks.configureEach { task ->
     if (task.name == "assembleRelease" || task.name == "bundleRelease") {
         task.doFirst {
             if (!releaseSigningConfigured) {
-                throw new GradleException("Release signing is not configured. Add storeFile, storePassword, keyAlias and keyPassword to keystore.properties.")
+                throw new GradleException("Release signing is not configured. Set KEYSTORE_PATH/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD env (CI) or keystore.properties (local). Refusing unsigned/differently-signed release.")
             }
         }
     }

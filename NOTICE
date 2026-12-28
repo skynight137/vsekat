@@ -1,0 +1,16 @@
+VSekat — Virtual Space
+Copyright 2026 skynight137 (VSekat modifications)
+
+This product is a modified work based on Blacks-BlackBox
+(https://github.com/Black00Z/Blacks-BlackBox), version 4.9
+(commit ef0b30d), which is part of the BlackBox / NewBlackbox lineage.
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Upstream copyright notices are retained in the source. Files modified
+for the VSekat rebrand and further development are recorded in this
+repository's commit history; the initial VSekat commit describes the
+rebrand (app name VSekat, package com.vsekat.space, icon, signing,
+CI/release workflows, README).
+
+Apache-2.0 does not grant trademark rights; upstream names/branding
+(Blacks-BlackBox, BlackBox) are used here only for attribution.

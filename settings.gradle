@@ -40,7 +40,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NewBlackbox"
+rootProject.name = "VSekat"
 
 include ':app'
 include ':blackbox-gallery-stub'
