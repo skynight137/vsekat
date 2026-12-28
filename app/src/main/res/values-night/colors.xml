@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#C4B5FD</color>
-    <color name="primary_dark">#0B1026</color>
-    <color name="primary_light">#A78BFA</color>
-    <color name="accent">#22D3EE</color>
-    <color name="primary_text">#EDE9FE</color>
-    <color name="secondary_text">#B8B2D9</color>
+    <!-- Near-black neutral, dark grey cards, teal/blue accent -->
+    <color name="primary">#6FB3D6</color>
+    <color name="primary_dark">#0B0D10</color>
+    <color name="primary_light">#8FC4DE</color>
+    <color name="accent">#4E97BC</color>
+    <color name="primary_text">#F2F4F7</color>
+    <color name="secondary_text">#9AA3AD</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="background">#0B1026</color>
-    <color name="surface">#161C3A</color>
-    <color name="surface_variant">#2A3160</color>
-    <color name="on_surface">#EDE9FE</color>
-    <color name="fab_tint">#7C3AED</color>
+    <color name="background">#0B0D10</color>
+    <color name="surface">#171A1F</color>
+    <color name="surface_variant">#23272E</color>
+    <color name="on_surface">#F2F4F7</color>
+    <color name="fab_tint">#2E7DA6</color>
 </resources>

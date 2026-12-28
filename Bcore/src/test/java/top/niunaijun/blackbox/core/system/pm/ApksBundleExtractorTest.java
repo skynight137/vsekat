@@ -98,6 +98,23 @@ public class ApksBundleExtractorTest {
         }
     }
 
+    @Test
+    public void apkWithNestedApkPayloadsIsNotABundle() throws Exception {
+        // Google Play services shape: real APK (root manifest) embedding
+        // dynamite-module .apk entries. Must install as a system package,
+        // not be rejected as a split bundle.
+        File apk = createArchive("gms-base.apk",
+                new ArchiveEntry("AndroidManifest.xml", new byte[]{1}),
+                new ArchiveEntry("assets/dynamite/module1.apk", new byte[]{2}),
+                new ArchiveEntry("assets/dynamite/module2.apk", new byte[]{3}));
+        assertFalse(ApksBundleExtractor.isBundle(apk));
+
+        File bundle = createArchive("real-bundle.apks",
+                new ArchiveEntry("base.apk", new byte[]{1}),
+                new ArchiveEntry("split_config.arm64_v8a.apk", new byte[]{2}));
+        assertTrue(ApksBundleExtractor.isBundle(bundle));
+    }
+
     private ApksBundleExtractor.Limits testLimits(int maxApkCount, int maxArchiveEntries,
                                                    long maxBytes) {
         return new ApksBundleExtractor.Limits(

@@ -59,6 +59,9 @@ class SettingFragment : PreferenceFragmentCompat() {
             val key = cat.key ?: continue
             val expanded = sp.getBoolean("settings_expanded_$key", key == "cat_general")
             expandedState[key] = expanded
+            // PreferenceCategory is not selectable by default; without this
+            // the header row never receives clicks and collapsible is dead.
+            cat.isSelectable = true
             applyCategoryVisibility(cat, expanded)
             cat.setOnPreferenceClickListener {
                 if (searching) return@setOnPreferenceClickListener true

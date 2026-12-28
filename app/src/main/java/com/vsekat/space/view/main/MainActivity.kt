@@ -96,6 +96,7 @@ class MainActivity : LoadingActivity() {
             initToolbar(viewBinding.toolbarLayout.toolbar, R.string.app_name)
             initViewPager(restoredUserId)
             initFreezeFab()
+            viewBinding.addFab.setOnClickListener { showAddAppOptions(currentUser) }
             initToolbarSubTitle()
 
             

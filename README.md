@@ -35,9 +35,13 @@ for upstream attribution and history.
   Android ID. Not covered yet: advertising ID, app set ID, Widevine,
   IMEI/MAC, locale/timezone, GPU/sensor/ABI
 - Fake location
+- Google Play services per space via GMS Manager (host GMS/GSF/
+  Play Store installed as virtual system packages, split APKs
+  included; guests then see Play services as installed)
 - Host UI: Material 3 (Views, existing material library — no Compose
-  rewrite, no extra UI libraries), Angkasa palette (deep-space navy /
-  violet / cyan), vector icons only
+  rewrite, no extra UI libraries), neutral near-black / dark-grey surfaces with a
+  teal-blue accent (light: neutral bright, same accent), vector
+  icons only; compact home grid with an add-app FAB
 - Settings: search on top (filters title+summary, matching categories
   auto-expand, clearing restores), collapsible categories
   (General / Appearance & updates / Compatibility / Support / About,

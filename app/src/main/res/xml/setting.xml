@@ -8,7 +8,7 @@
 
         <Preference
                 android:key="gms_manager"
-                android:icon="@drawable/ic_set_general"
+                android:icon="@drawable/ic_set_gms"
                 android:title="@string/gms_manager"
                 android:summary="@string/jump_gms"/>
 
@@ -19,7 +19,7 @@
 
         <SwitchPreferenceCompat
                 app:key="daemon_enable"
-                app:icon="@drawable/ic_set_general"
+                app:icon="@drawable/ic_set_daemon"
                 app:title="@string/daemon_enable"
                 app:summary="@string/daemon_enable_summary" />
 
@@ -79,7 +79,7 @@
 
         <SwitchPreferenceCompat
                 app:key="freeze_app_instantly"
-                app:icon="@drawable/ic_set_general"
+                app:icon="@drawable/ic_set_daemon"
                 app:title="@string/freeze_app_instantly_title"
                 app:summary="@string/freeze_app_instantly_summary"
                 app:defaultValue="false" />
@@ -91,7 +91,7 @@
 
         <Preference
                 android:key="send_logs"
-                android:icon="@drawable/ic_set_info"
+                android:icon="@drawable/ic_set_share"
                 android:title="@string/send_logs_title"
                 android:summary="@string/send_logs_summary" />
     </PreferenceCategory>

@@ -55,6 +55,13 @@ final class ApksBundleExtractor {
             return true;
         }
         try (ZipFile zipFile = new ZipFile(file)) {
+            // A real APK carries AndroidManifest.xml at its root; an .apks
+            // bundle does not. Without this check, APKs embedding nested
+            // .apk payloads (Google Play services dynamite modules) were
+            // misread as split bundles and system-package install failed.
+            if (zipFile.getEntry("AndroidManifest.xml") != null) {
+                return false;
+            }
             if (zipFile.size() > DEFAULT_LIMITS.maxArchiveEntries) {
                 return false;
             }
