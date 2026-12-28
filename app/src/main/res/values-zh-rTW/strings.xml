@@ -14,7 +14,7 @@
     <string name="app_export_data_message">儲存資料前會停止應用程式。未加密的 .00z 檔案可能包含登入資訊等私人資料。</string>
     <string name="app_export_choose_location">選擇儲存位置</string>
     <string name="app_export_picker_failed">無法開啟檔案選擇器</string>
-    <string name="package_backup_core_start_failed">無法為此套件操作啟動 BlackBox 核心服務</string>
+    <string name="package_backup_core_start_failed">無法為此套件操作啟動 VSekat 核心服務</string>
     <string name="app_export_success">應用程式套件已匯出</string>
     <string name="app_export_failed_title">匯出失敗</string>
     <string name="app_export_failed_message">%1$s\n\n所選位置可能留有不完整的檔案。</string>
@@ -61,7 +61,7 @@
     <string name="app_shortcut">創建快捷方式</string>
     <string name="shortcut_name">快捷方式名稱</string>
     <string name="try_add_shortcut">嘗試添加到案頭</string>
-    <string name="add_shortcut_fail_msg">如果添加失敗，請轉到系統設置並打開BlackBox的“創建案頭快捷方式”許可權</string>
+    <string name="add_shortcut_fail_msg">如果添加失敗，請轉到系統設置並打開VSekat的“創建案頭快捷方式”許可權</string>
     <string name="install_success">安裝成功</string>
     <string name="install_fail">安裝失敗：%s</string>
     <string name="install_fail_no_msg">安裝失敗</string>
@@ -81,7 +81,7 @@
     <string name="uninstall_module_toast">請在模塊管理器中卸載xposed模塊</string>
     <string name="other">其他</string>
     <string name="daemon_enable">守護進程</string>
-    <string name="daemon_enable_summary">在背景保持 BlackBox 核心執行。備份和還原套件時會視需要暫時啟動。</string>
+    <string name="daemon_enable_summary">在背景保持 VSekat 核心執行。備份和還原套件時會視需要暫時啟動。</string>
     <string name="gms_manager">GMS管理</string>
     <string name="jump_gms">去找GMS管理</string>
     <string name="enable_gms">啟用服務</string>

@@ -27,7 +27,16 @@ for upstream attribution and history.
 - Per-virtual-process WebView data directory
 - Freeze / auto-freeze
 - Device spoofing: custom device model, manufacturer, and Android ID
-- Adblock via local VPN DNS filter, fake location
+- DNS ad blocking: **local, on-device only** — no external VPN
+  provider. A DNS-only local VPN filters ad/tracker domains using the
+  StevenBlack hosts list (refreshed about every 4 hours while active).
+  Needs Android 10+ and VPN consent; another VPN cannot run at the
+  same time; encrypted DNS / direct-IP traffic may bypass it
+- Fake location
+- "Fallback for Some Apps" (default off): attaches real host
+  signing/certificate data for certain package checks. This reduces
+  sandbox privacy; enable only if an app fails to start or shows
+  Google/Meta certificate errors
 
 These are inherited claims from upstream; VSekat device e2e proof is
 tracked per release, not assumed from this list.
@@ -86,6 +95,10 @@ install over each other; local fallback is 0.1.0 / 100.
 - **Lint is report-only** in CI until the upstream baseline is cleaned.
 - Dependency sources include JitPack and Aliyun mirrors and some old
   libraries; supply-chain hardening is pending before any wide release.
+- The legacy upstream "Use VPN Network" toggle was removed: it was a
+  stub with no packet forwarding and no provider (black-holed traffic
+  on modern Android). There is no general-traffic VPN in VSekat; the
+  only VPN surface is the local DNS ad-blocking filter above.
 - Engine internals keep the upstream `top.niunaijun.blackbox` package
   (stub class names are load-bearing); only the app identity was
   rebranded to `com.vsekat.space` / gallery stub `com.vsekat.gallery`.

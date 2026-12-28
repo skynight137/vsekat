@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.net.VpnService
 import android.os.Bundle
 import android.util.Log
 import android.view.HapticFeedbackConstants
@@ -278,64 +277,15 @@ class MainActivity : LoadingActivity() {
 
     
     private fun checkVpnPermission() {
+        // Legacy "Use VPN Network" was a stub with no packet forwarding and no
+        // provider; the toggle is removed. Force-clear any persisted value so
+        // upgrades cannot re-enable the dead path.
         try {
-            val vpnEnabled = try {
-                AppManager.mBlackBoxLoader.useVpnNetwork()
-            } catch (e: Exception) {
-                Log.e(TAG, "Error reading VPN setting: ${e.message}")
-                false
-            }
-
-            if (android.os.Build.VERSION.SDK_INT >= 34) {
-                if (vpnEnabled) {
-                    Log.w(TAG, "VPN setting enabled on SDK>=34; forcing disable (unsupported)")
-                    try {
-                        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error disabling VPN setting: ${e.message}")
-                    }
-                }
-                return
-            }
-
-            if (!vpnEnabled) {
-                Log.d(TAG, "VPN setting disabled; skipping VPN permission")
-                return
-            }
-
-            val vpnIntent = VpnService.prepare(this)
-            if (vpnIntent != null) {
-                // Per UX requirement: only prompt for VPN permission when user explicitly
-                // enables the toggle in Settings. If permission is missing at startup,
-                // disable the toggle and let the user re-enable it to trigger the prompt.
-                Log.w(TAG, "VPN setting enabled but permission missing; disabling setting")
-                try {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error disabling VPN setting: ${e.message}")
-                }
-            } else {
-                
-                Log.d(TAG, "VPN permission already granted")
-            }
+            AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
         } catch (e: Exception) {
-            Log.e(TAG, "Error checking VPN permission: ${e.message}")
+            Log.e(TAG, "Error clearing legacy VPN setting: ${e.message}")
         }
     }
-
-    private val vpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                try {
-                    if (result.resultCode == RESULT_OK) {
-                        Log.d(TAG, "VPN permission granted!")
-                        
-                    } else {
-                        Log.w(TAG, "VPN permission denied by user")
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error handling VPN permission result: ${e.message}")
-                }
-            }
 
     private fun showErrorDialog(message: String) {
         try {

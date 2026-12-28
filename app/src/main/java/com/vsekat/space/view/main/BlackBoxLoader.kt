@@ -96,20 +96,15 @@ class BlackBoxLoader {
         }
     }
 
-    fun useVpnNetwork(): Boolean {
-        return try {
-            mUseVpnNetwork
-        } catch (e: Exception) {
-            Log.e(TAG, "Error getting useVpnNetwork: ${e.message}")
-            false
-        }
-    }
+    // Legacy stub VPN (no packet forwarding, no provider) — removed from UI.
+    // Always off; setter only clears any persisted value from older builds.
+    fun useVpnNetwork(): Boolean = false
 
     fun invalidUseVpnNetwork(enable: Boolean) {
         try {
-            this.mUseVpnNetwork = enable
+            this.mUseVpnNetwork = false
         } catch (e: Exception) {
-            Log.e(TAG, "Error setting useVpnNetwork: ${e.message}")
+            Log.e(TAG, "Error clearing useVpnNetwork: ${e.message}")
         }
     }
 
@@ -315,14 +310,7 @@ class BlackBoxLoader {
                                     }
                                 }
 
-                                override fun isUseVpnNetwork(): Boolean {
-                                    return try {
-                                        mUseVpnNetwork
-                                    } catch (e: Exception) {
-                                        Log.e(TAG, "Error checking useVpnNetwork: ${e.message}")
-                                        false
-                                    }
-                                }
+                                override fun isUseVpnNetwork(): Boolean = false
 
                                 override fun isDisableFlagSecure(): Boolean {
                                     return try {

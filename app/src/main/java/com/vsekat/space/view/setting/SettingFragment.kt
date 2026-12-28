@@ -30,22 +30,6 @@ import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
 
-    private val vpnPermissionResult =
-            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-                val vpnPref =
-                        findPreference<SwitchPreferenceCompat>("use_vpn_network")
-                                ?: return@registerForActivityResult
-                if (result.resultCode == android.app.Activity.RESULT_OK) {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(true)
-                    vpnPref.isChecked = true
-                    toast(R.string.restart_module)
-                } else {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                    vpnPref.isChecked = false
-                    toast("VPN permission denied")
-                }
-            }
-
     private val adBlockVpnPermissionResult =
             registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                 val adBlockPref =
@@ -73,19 +57,6 @@ class SettingFragment : PreferenceFragmentCompat() {
         initHostSigningFallback()
         initInstantFreezeButton()
 
-        if (Build.VERSION.SDK_INT >= 34) {
-            val vpnPref = findPreference<SwitchPreferenceCompat>("use_vpn_network")
-            if (vpnPref != null) {
-                try {
-                    AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                } catch (_: Exception) {
-                }
-                vpnPref.isChecked = false
-                vpnPref.isEnabled = false
-                vpnPref.summary = getString(R.string.vpn_not_supported_android14)
-            }
-        }
-
         invalidHideState {
             val rootHidePreference: Preference = (findPreference("root_hide")!!)
             val hideRoot = AppManager.mBlackBoxLoader.hideRoot()
@@ -98,13 +69,6 @@ class SettingFragment : PreferenceFragmentCompat() {
             val mDaemonEnable = AppManager.mBlackBoxLoader.daemonEnable()
             daemonPreference.setDefaultValue(mDaemonEnable)
             daemonPreference
-        }
-
-        invalidHideState {
-            val vpnPreference: Preference = (findPreference("use_vpn_network")!!)
-            val mUseVpnNetwork = AppManager.mBlackBoxLoader.useVpnNetwork()
-            vpnPreference.setDefaultValue(mUseVpnNetwork)
-            vpnPreference
         }
 
         invalidHideState {
@@ -134,11 +98,6 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         if (preference.isChecked && !AdBlockDnsVpnService.isActive()) {
             when {
-                AppManager.mBlackBoxLoader.useVpnNetwork() -> {
-                    AdBlockPreferences.setEnabled(context, false)
-                    preference.isChecked = false
-                    toast(R.string.ad_block_dns_legacy_vpn_conflict)
-                }
                 AdBlockPreferences.hasActiveVpn(context) -> {
                     AdBlockPreferences.setEnabled(context, false)
                     preference.isChecked = false
@@ -161,10 +120,6 @@ class SettingFragment : PreferenceFragmentCompat() {
 
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 toast(R.string.ad_block_dns_android_version_required)
-                return@setOnPreferenceChangeListener false
-            }
-            if (AppManager.mBlackBoxLoader.useVpnNetwork()) {
-                toast(R.string.ad_block_dns_legacy_vpn_conflict)
                 return@setOnPreferenceChangeListener false
             }
             if (AdBlockPreferences.hasActiveVpn(context)) {
@@ -323,33 +278,6 @@ class SettingFragment : PreferenceFragmentCompat() {
                 "daemon_enable" -> {
                     AppManager.mBlackBoxLoader.invalidDaemonEnable(tmpHide)
                 }
-                "use_vpn_network" -> {
-                    if (Build.VERSION.SDK_INT >= 34) {
-                        try {
-                            AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                        } catch (_: Exception) {
-                        }
-                        toast(R.string.vpn_not_supported_android14)
-                        return@setOnPreferenceChangeListener false
-                    }
-
-                    val enableVpn = tmpHide
-                    if (!enableVpn) {
-                        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(false)
-                        toast(R.string.restart_module)
-                        return@setOnPreferenceChangeListener true
-                    }
-
-                    val vpnIntent = VpnService.prepare(requireContext())
-                    if (vpnIntent == null) {
-                        AppManager.mBlackBoxLoader.invalidUseVpnNetwork(true)
-                        toast(R.string.restart_module)
-                        return@setOnPreferenceChangeListener true
-                    }
-
-                    vpnPermissionResult.launch(vpnIntent)
-                    return@setOnPreferenceChangeListener false
-                }
                 "disable_flag_secure" -> {
                     AppManager.mBlackBoxLoader.invalidDisableFlagSecure(tmpHide)
                 }
@@ -419,7 +347,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             outDir.mkdirs()
         }
 
-        val fileName = "blackbox_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
+        val fileName = "vsekat_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
         val outFile = File(outDir, fileName)
         FileOutputStream(outFile).use { fos ->
             val header = buildString {
@@ -450,7 +378,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Blacks BlackBox debug logs")
+            putExtra(Intent.EXTRA_SUBJECT, "VSekat debug logs")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs_chooser_title)))

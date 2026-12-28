@@ -19,7 +19,6 @@ import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import android.util.Log
 import com.vsekat.space.R
-import com.vsekat.space.app.AppManager
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -27,7 +26,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** DNS-only, per-BlackBox-package VPN. It never routes general app traffic through the TUN. */
+/** DNS-only, per-VSekat-package VPN. It never routes general app traffic through the TUN. */
 class AdBlockDnsVpnService : VpnService() {
 
     private val connectivity by lazy {
@@ -82,9 +81,6 @@ class AdBlockDnsVpnService : VpnService() {
                 return START_NOT_STICKY
             }
             AdBlockDomainFilter.loadDownloadedDomains(this)
-            if (AppManager.mBlackBoxLoader.useVpnNetwork()) {
-                throw IllegalStateException("The legacy BlackBox VPN mode is enabled")
-            }
             if (VpnService.prepare(this) != null) {
                 throw SecurityException("VPN consent is not available")
             }

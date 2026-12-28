@@ -22,10 +22,6 @@
                 app:title="@string/daemon_enable"
                 app:summary="@string/daemon_enable_summary" />
 
-        <SwitchPreferenceCompat
-                app:key="use_vpn_network"
-                app:title="@string/use_vpn_network"
-                app:summary="@string/use_vpn_network_summary" />
 
         <SwitchPreferenceCompat
                 app:key="ad_block_dns"
