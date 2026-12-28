@@ -34,10 +34,10 @@ class EnFloatView(mContext: Context) : FloatingMagnetView(mContext) {
         }
     }
 
-    override fun onTouchEvent(event: MotionEvent?): Boolean {
-        if (event?.action == MotionEvent.ACTION_DOWN) {
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_DOWN) {
             rockerView?.setCanMove(false)
-        } else if (event?.action == MotionEvent.ACTION_UP) {
+        } else if (event.action == MotionEvent.ACTION_UP) {
             rockerView?.setCanMove(true)
         }
         return super.onTouchEvent(event)
