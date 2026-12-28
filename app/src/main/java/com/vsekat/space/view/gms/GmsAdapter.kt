@@ -3,8 +3,8 @@ package com.vsekat.space.view.gms
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
-import cbfg.rvadapter.RVHolder
-import cbfg.rvadapter.RVHolderFactory
+import com.vsekat.space.widget.rv.RVHolder
+import com.vsekat.space.widget.rv.RVHolderFactory
 import com.vsekat.space.R
 import com.vsekat.space.bean.GmsBean
 import com.vsekat.space.databinding.ItemGmsBinding

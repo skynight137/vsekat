@@ -10,4 +10,12 @@
         <item>light</item>
         <item>dark</item>
     </string-array>
+    <string-array name="update_channel_entries">
+        <item>Beta (dev prerelease)</item>
+        <item>Stable (official release)</item>
+    </string-array>
+    <string-array name="update_channel_values" translatable="false">
+        <item>beta</item>
+        <item>stable</item>
+    </string-array>
 </resources>

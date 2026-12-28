@@ -9,9 +9,9 @@ import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import cbfg.rvadapter.RVAdapter
+import com.vsekat.space.widget.rv.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
-import com.ferfalk.simplesearchview.SimpleSearchView
+import com.vsekat.space.widget.SearchView
 import top.niunaijun.blackbox.entity.location.BLocation
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 import com.vsekat.space.R
@@ -77,7 +77,7 @@ class FakeManagerActivity : BaseActivity() {
 
     private fun initSearchView() {
         viewBinding.searchView.setOnQueryTextListener(object :
-            SimpleSearchView.OnQueryTextListener {
+            SearchView.OnQueryTextListener {
             override fun onQueryTextChange(newText: String): Boolean {
                 filterApp(newText)
                 return true

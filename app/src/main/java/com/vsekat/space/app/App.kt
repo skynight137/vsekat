@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import com.vsekat.space.update.UpdateChecker
+import com.vsekat.space.update.UpdateWorker
 import com.vsekat.space.util.ThemePreference
 import top.niunaijun.blackbox.BlackBoxCore
 
@@ -71,6 +73,14 @@ class App : Application() {
                 ThemePreference.applyFrom(this)
             } catch (e: Exception) {
                 Log.e("App", "Error applying theme: ${e.message}")
+            }
+
+            try {
+                if (UpdateChecker.isAutoUpdateEnabled(this)) {
+                    UpdateWorker.schedule(this)
+                }
+            } catch (e: Exception) {
+                Log.e("App", "Error scheduling auto update: ${e.message}")
             }
 
             AppManager.doOnCreate(mContext)

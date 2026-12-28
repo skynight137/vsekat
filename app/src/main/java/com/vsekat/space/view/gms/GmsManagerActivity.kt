@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.widget.Switch
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import cbfg.rvadapter.RVAdapter
+import com.vsekat.space.widget.rv.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
 import com.vsekat.space.R
 import com.vsekat.space.bean.GmsBean

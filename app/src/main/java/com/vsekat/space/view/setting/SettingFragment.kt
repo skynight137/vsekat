@@ -19,6 +19,10 @@ import com.vsekat.space.app.AppFreezeManager
 import com.vsekat.space.app.AppManager
 import com.vsekat.space.network.adblock.AdBlockDnsVpnService
 import com.vsekat.space.network.adblock.AdBlockPreferences
+import com.vsekat.space.update.UpdateCheckResult
+import com.vsekat.space.update.UpdateChecker
+import com.vsekat.space.update.UpdateInstaller
+import com.vsekat.space.update.UpdateWorker
 import com.vsekat.space.util.ThemePreference
 import com.vsekat.space.util.toast
 import com.vsekat.space.view.gms.GmsManagerActivity
@@ -53,6 +57,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         initGms()
 
         initThemeMode()
+        initAutoUpdate()
         initAdBlockDns()
 
         initHostSigningFallback()
@@ -248,6 +253,45 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun initAutoUpdate() {
+        val toggle = findPreference<SwitchPreferenceCompat>(UpdateChecker.KEY_AUTO_UPDATE)
+        toggle?.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue == true) {
+                UpdateWorker.schedule(requireContext())
+            } else {
+                UpdateWorker.cancel(requireContext())
+            }
+            true
+        }
+        findPreference<Preference>("check_update")?.setOnPreferenceClickListener {
+            val ctx = requireContext()
+            toast(R.string.update_checking)
+            Thread {
+                val message = try {
+                    when (val result = UpdateChecker.check(ctx)) {
+                        is UpdateCheckResult.Available -> {
+                            val apk = UpdateChecker.downloadAndVerify(ctx, result.info)
+                            activity?.runOnUiThread {
+                                UpdateInstaller.install(ctx, apk, result.info)
+                            }
+                            getString(R.string.update_available, result.info.versionName)
+                        }
+                        is UpdateCheckResult.UpToDate ->
+                            getString(R.string.update_up_to_date)
+                        is UpdateCheckResult.StableUnavailable ->
+                            getString(R.string.update_stable_unavailable)
+                        is UpdateCheckResult.Failed ->
+                            getString(R.string.update_failed, result.message)
+                    }
+                } catch (e: Exception) {
+                    getString(R.string.update_failed, e.message ?: "")
+                }
+                activity?.runOnUiThread { toast(message) }
+            }.start()
+            true
+        }
+    }
+
     private fun initGms() {
         val gmsManagerPreference: Preference = (findPreference("gms_manager")!!)
 
@@ -316,7 +360,6 @@ class SettingFragment : PreferenceFragmentCompat() {
             "about_dobby" to "https://github.com/jmpews/Dobby",
             "about_xdl" to "https://github.com/hexhacking/xDL",
             "about_blackreflection" to "https://github.com/CodingGay/BlackReflection",
-            "about_freereflection" to "https://github.com/tiann/FreeReflection"
         )
 
         for ((key, url) in linkMap) {

@@ -9,13 +9,10 @@ pluginManagement {
         }
     }
     repositories {
-        // See pluginManagement note: JitPack only for legacy
-        // GitHub/Gitee deps; no Aliyun mirrors.
-        // JitPack is required only for legacy GitHub/Gitee-sourced deps
-        // (com.github.Othershe/nukc/Ferfalk/tiann, com.gitee.cbfg5210);
-        // everything else resolves from google()/mavenCentral().
-        // Aliyun mirrors were removed 2026-12-28 (unneeded supply chain).
-        maven { url "https://www.jitpack.io" }
+        // Official sources only (Xi, 2026-12-28): no Aliyun mirrors,
+        // no JitPack/Gitee. Legacy GitHub/Gitee-only libraries were
+        // replaced with in-house implementations under
+        // com.vsekat.space.widget / Bcore HiddenApiBypass.
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -30,7 +27,6 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven { url "https://www.jitpack.io" }
         google()
         mavenCentral()
     }

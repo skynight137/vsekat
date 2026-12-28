@@ -8,8 +8,8 @@ import android.view.Menu
 import android.view.inputmethod.InputMethodManager
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import cbfg.rvadapter.RVAdapter
-import com.ferfalk.simplesearchview.SimpleSearchView
+import com.vsekat.space.widget.rv.RVAdapter
+import com.vsekat.space.widget.SearchView
 import com.vsekat.space.R
 import com.vsekat.space.bean.InstalledAppBean
 import com.vsekat.space.databinding.ActivityListBinding
@@ -46,7 +46,7 @@ class ListActivity : BaseActivity() {
 
     private fun initSearchView() {
         viewBinding.searchView.setOnQueryTextListener(
-                object : SimpleSearchView.OnQueryTextListener {
+                object : SearchView.OnQueryTextListener {
                     override fun onQueryTextChange(newText: String): Boolean {
                         filterApp(newText)
                         return true

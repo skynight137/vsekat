@@ -214,8 +214,6 @@
     <string name="about_reflection_summary">Reflection and hidden API access helpers</string>
     <string name="about_blackreflection_title">CodingGay - BlackReflection</string>
     <string name="about_blackreflection_summary">@string/about_link_summary</string>
-    <string name="about_freereflection_title">tiann - FreeReflection</string>
-    <string name="about_freereflection_summary">@string/about_link_summary</string>
 
     <string name="about_ai_note_title">Build Note</string>
     <string name="about_ai_note_summary">Made with Legacy Code and AI.</string>
@@ -223,4 +221,25 @@
     <string name="share_logs_chooser_title">Share debug logs</string>
     <string name="share_logs_preparing">Preparing logs...</string>
     <string name="share_logs_failed">Failed to prepare logs</string>
+    <string name="state_empty">Nothing here yet</string>
+    <string name="search_hint">Search</string>
+    <string name="search_close">Close search</string>
+    <string name="auto_update">Auto update</string>
+    <string name="auto_update_summary">Check every 12 hours, download and install updates automatically (silent on Android 12+ after install permission is granted once; otherwise Android asks you to confirm). Source: github.com/skynight137/vsekat releases only, sha256 verified before install.</string>
+    <string name="update_channel">Update channel</string>
+    <string name="check_update">Check for updates now</string>
+    <string name="check_update_summary">Check, download and install if a newer build exists</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_up_to_date">VSekat is up to date</string>
+    <string name="update_stable_unavailable">No official Stable release yet — Beta channel has the latest builds</string>
+    <string name="update_available">Update %1$s found, downloading…</string>
+    <string name="update_channel_name">VSekat updates</string>
+    <string name="update_installing_title">Installing update</string>
+    <string name="update_installing">Installing VSekat %1$s…</string>
+    <string name="update_done_title">Update installed</string>
+    <string name="update_done">VSekat was updated successfully</string>
+    <string name="update_failed_title">Update failed</string>
+    <string name="update_failed">%1$s</string>
+    <string name="update_permission_needed_title">Install permission needed</string>
+    <string name="update_permission_needed">Allow VSekat to install updates once, then auto update %1$s can install silently</string>
 </resources>

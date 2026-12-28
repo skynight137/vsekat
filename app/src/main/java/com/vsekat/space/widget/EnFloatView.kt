@@ -2,7 +2,7 @@ package com.vsekat.space.widget
 
 import android.content.Context
 import android.view.MotionEvent
-import com.imuxuan.floatingview.FloatingMagnetView
+import com.vsekat.space.widget.FloatingMagnetView
 import com.vsekat.space.R
 
 

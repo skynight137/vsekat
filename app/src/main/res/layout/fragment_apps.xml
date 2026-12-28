@@ -4,7 +4,7 @@
         android:layout_height="match_parent"
         android:background="@color/surface">
 
-    <com.github.nukc.stateview.StateView
+    <com.vsekat.space.widget.StateView
             android:id="@+id/stateView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"/>

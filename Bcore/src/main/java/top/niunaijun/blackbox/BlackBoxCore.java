@@ -31,7 +31,7 @@ import java.util.Map;
 
 
 import black.android.app.BRActivityThread;
-import me.weishu.reflection.Reflection;
+import top.niunaijun.blackbox.utils.HiddenApiBypass;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.app.LauncherActivity;
 import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback;
@@ -1671,16 +1671,16 @@ public class BlackBoxCore extends ClientConfiguration {
         // On some devices this can destabilize rendering (Surface/GraphicBuffer/EGL).
         if (isHostMainProcess) {
             try {
-                Reflection.unseal(context);
+                HiddenApiBypass.unseal(context);
             } catch (Throwable t) {
-                Slog.w(TAG, "Reflection.unseal failed: " + t.getMessage());
+                Slog.w(TAG, "HiddenApiBypass.unseal failed: " + t.getMessage());
             }
         } else {
             if (!NativeCore.disableHiddenApi()) {
                 try {
-                    Reflection.unseal(context);
+                    HiddenApiBypass.unseal(context);
                 } catch (Throwable t) {
-                    Slog.w(TAG, "Reflection.unseal failed: " + t.getMessage());
+                    Slog.w(TAG, "HiddenApiBypass.unseal failed: " + t.getMessage());
                 }
             }
 

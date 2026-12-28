@@ -33,7 +33,7 @@
                     android:layout_width="52dp"
                     android:layout_height="52dp" />
 
-            <com.othershe.cornerlabelview.CornerLabelView
+            <com.vsekat.space.widget.CornerLabelView
                     android:id="@+id/cornerLabel"
                     android:layout_width="24dp"
                     android:layout_height="24dp"

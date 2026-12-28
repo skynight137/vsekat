@@ -4,8 +4,8 @@ import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
-import cbfg.rvadapter.RVHolder
-import cbfg.rvadapter.RVHolderFactory
+import com.vsekat.space.widget.rv.RVHolder
+import com.vsekat.space.widget.rv.RVHolderFactory
 import com.vsekat.space.R
 import com.vsekat.space.bean.AppInfo
 import com.vsekat.space.databinding.ItemAppBinding

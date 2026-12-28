@@ -2,8 +2,8 @@ package com.vsekat.space.view.fake
 
 import android.view.View
 import android.view.ViewGroup
-import cbfg.rvadapter.RVHolder
-import cbfg.rvadapter.RVHolderFactory
+import com.vsekat.space.widget.rv.RVHolder
+import com.vsekat.space.widget.rv.RVHolderFactory
 import top.niunaijun.blackbox.fake.frameworks.BLocationManager
 import com.vsekat.space.R
 import com.vsekat.space.bean.FakeLocationBean

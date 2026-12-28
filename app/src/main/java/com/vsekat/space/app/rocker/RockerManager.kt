@@ -7,8 +7,8 @@ import android.util.Log
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.RelativeLayout
-import com.imuxuan.floatingview.FloatingMagnetView
-import com.imuxuan.floatingview.FloatingView
+import com.vsekat.space.widget.FloatingMagnetView
+import com.vsekat.space.widget.FloatingView
 import kotlin.math.cos
 import kotlin.math.sin
 import top.niunaijun.blackbox.entity.location.BLocation

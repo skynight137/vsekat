@@ -41,6 +41,17 @@ for upstream attribution and history.
   (internal, device-encrypted, external) in that space — login,
   settings and files stay; Clear Data wipes everything for that
   guest in that space, login included
+- **Auto update (full):** checks every 12 hours, downloads and
+  installs automatically. Channel in Settings: Beta (rolling
+  `dev` prerelease, default while no official release exists) or
+  Stable (Latest official; shows "not available yet" until the
+  first one). Source is only
+  `github.com/skynight137/vsekat` releases; sha256 from
+  `update.json` is verified before install. On Android 12+ the
+  install is silent (`USER_ACTION_NOT_REQUIRED`) after the
+  install permission is granted once; otherwise Android's
+  install prompt is the fallback. Toggle in Settings → Auto
+  update; manual "Check for updates now" also there
 - Daemon (Settings): a foreground service that keeps the VSekat
   core process active in the background so guests stay reachable.
   It is **not** a wake lock and does not hold the CPU awake
@@ -106,23 +117,20 @@ install over each other; local fallback is 0.1.0 / 100.
 - **targetSdk 28** is old and likely load-bearing for hook
   compatibility; raising it needs its own strategy + evidence.
 - **Lint is report-only** in CI until the upstream baseline is cleaned.
-- **Dependency supply chain:** Aliyun (Alibaba Cloud) Maven mirrors
-  were removed 2026-12-28 — everything resolves from
-  google()/mavenCentral() except legacy GitHub/Gitee-sourced
-  libraries that only exist on JitPack, which is kept for those
-  alone. Known low-rate/legacy dependencies (hardening list,
-  replace or vendor before any wide release):
-  - `com.gitee.cbfg5210:RVAdapter:0.3.7` (Gitee via JitPack)
-  - `com.github.Ferfalk:SimpleSearchView:0.2.0` (JitPack)
-  - `com.github.Othershe:CornerLabelView:1.0.0` (JitPack)
-  - `com.github.nukc.stateview:kotlin:2.2.0` (JitPack)
-  - `com.github.tiann:FreeReflection:3.2.2` (JitPack, Bcore)
+- **Dependency supply chain:** official sources only
+  (google(), mavenCentral(), gradlePluginPortal()) since
+  2026-12-28. Aliyun (Alibaba Cloud) mirrors and JitPack/Gitee
+  were removed; the GitHub/Gitee-only libraries were replaced
+  with in-house implementations: RVAdapter, StateView,
+  CornerLabelView, SimpleSearchView (now SearchView),
+  FreeReflection (now Bcore HiddenApiBypass), and the source-less
+  local AARs catloading/floatingview (now LoadingDialog /
+  FloatingView). Remaining low-rate/legacy dependencies from
+  Maven Central (hardening list):
   - `com.tbuonomo:dotsindicator:4.2`
   - `com.afollestad.material-dialogs:*:3.3.0` (unmaintained line)
   - `com.moandjiezana.toml:toml4j:0.7.2` (Bcore)
   - `org.osmdroid:osmdroid-android:6.1.11`
-  - Local AARs without source in `app/libs`:
-    `catloading-release.aar`, `floatingview-release.aar`
   - Old AndroidX in Bcore/app (appcompat 1.2.0, material 1.3.0,
     recyclerview 1.2.1, lifecycle 2.3.1, preference-ktx 1.1.1,
     work-runtime 2.7.1)

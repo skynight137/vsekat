@@ -43,6 +43,25 @@
                 app:defaultValue="system" />
 
         <SwitchPreferenceCompat
+                app:key="auto_update"
+                app:title="@string/auto_update"
+                app:summary="@string/auto_update_summary"
+                app:defaultValue="true" />
+
+        <ListPreference
+                app:key="update_channel"
+                app:title="@string/update_channel"
+                app:summary="%s"
+                app:entries="@array/update_channel_entries"
+                app:entryValues="@array/update_channel_values"
+                app:defaultValue="beta" />
+
+        <Preference
+                android:key="check_update"
+                android:title="@string/check_update"
+                android:summary="@string/check_update_summary" />
+
+        <SwitchPreferenceCompat
                 app:key="host_signing_fallback"
                 app:title="@string/host_signing_fallback_title"
                 app:summary="@string/host_signing_fallback_summary"
@@ -97,11 +116,6 @@
                 android:key="about_dobby"
                 android:title="@string/about_dobby_title"
                 android:summary="@string/about_dobby_summary" />
-
-        <Preference
-                android:key="about_freereflection"
-                android:title="@string/about_freereflection_title"
-                android:summary="@string/about_freereflection_summary" />
 
         <Preference
                 android:key="about_ai_note"
