@@ -90,10 +90,22 @@
             app:title="@string/settings_cat_support">
 
         <Preference
-                android:key="send_logs"
+                android:key="diagnostics_quick"
+                android:icon="@drawable/ic_set_info"
+                android:title="@string/diagnostics_quick"
+                android:summary="@string/diagnostics_quick_summary" />
+
+        <Preference
+                android:key="diagnostics_record"
                 android:icon="@drawable/ic_set_share"
-                android:title="@string/send_logs_title"
-                android:summary="@string/send_logs_summary" />
+                android:title="@string/diagnostics_record"
+                android:summary="@string/diagnostics_record_summary" />
+
+        <Preference
+                android:key="diagnostics_logs"
+                android:icon="@drawable/ic_set_info"
+                android:title="@string/diagnostics_logs_title"
+                android:summary="@string/diagnostics_logs_summary" />
     </PreferenceCategory>
 
     <PreferenceCategory

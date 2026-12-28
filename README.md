@@ -65,6 +65,13 @@ for upstream attribution and history.
   install permission is granted once; otherwise Android's
   install prompt is the fallback. Toggle in Settings → Auto
   update; manual "Check for updates now" also there
+- Diagnostics (Settings → Support): **Quick diagnostics** writes a
+  small current-status report (app/Android/device, spaces + guests,
+  GMS status, spoofing per space, daemon, storage); **Record logs**
+  captures only the window between start and stop while you reproduce
+  an issue in a guest — no stale historical dump; **Diagnostic logs**
+  lists saved reports (time, kind, size) to view, share, or delete
+  one/all
 - Daemon (Settings): a foreground service that keeps the VSekat
   core process active in the background so guests stay reachable.
   It is **not** a wake lock and does not hold the CPU awake

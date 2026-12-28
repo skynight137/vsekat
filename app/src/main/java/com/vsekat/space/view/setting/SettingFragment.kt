@@ -3,8 +3,6 @@ package com.vsekat.space.view.setting
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Build
-import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceManager
@@ -23,12 +21,6 @@ import com.vsekat.space.update.UpdateWorker
 import com.vsekat.space.util.ThemePreference
 import com.vsekat.space.util.toast
 import com.vsekat.space.view.gms.GmsManagerActivity
-import java.io.File
-import java.io.FileOutputStream
-import java.nio.charset.StandardCharsets
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
 
@@ -147,7 +139,7 @@ class SettingFragment : PreferenceFragmentCompat() {
             disableFlagSecurePreference
         }
 
-        initSendLogs()
+        initDiagnostics()
         initAboutLinks()
     }
 
@@ -334,25 +326,64 @@ class SettingFragment : PreferenceFragmentCompat() {
             return@setOnPreferenceChangeListener true
         }
     }
-    private fun initSendLogs() {
-        val sendLogsPreference: Preference? = findPreference("send_logs")
-        sendLogsPreference?.setOnPreferenceClickListener {
-            it.isEnabled = false
-            toast(R.string.share_logs_preparing)
+    private fun initDiagnostics() {
+        val ctx = requireContext()
+        findPreference<Preference>("diagnostics_quick")?.setOnPreferenceClickListener {
             Thread {
-                try {
-                    val logFile = buildShareableLogFile()
-                    activity?.runOnUiThread {
-                        sendLogsPreference.isEnabled = true
-                        shareLogFile(logFile)
-                    }
+                val file = try {
+                    com.vsekat.space.util.Diagnostics.quickReport(ctx)
                 } catch (_: Exception) {
-                    activity?.runOnUiThread {
-                        sendLogsPreference.isEnabled = true
+                    null
+                }
+                activity?.runOnUiThread {
+                    if (file != null) {
+                        toast(getString(R.string.diagnostics_saved, file.name))
+                        DiagnosticsActivity.start(ctx)
+                    } else {
                         toast(R.string.share_logs_failed)
                     }
                 }
             }.start()
+            true
+        }
+        val recordPref = findPreference<Preference>("diagnostics_record")
+        fun refreshRecord() {
+            val recording = com.vsekat.space.util.Diagnostics.isRecording(ctx)
+            recordPref?.title = getString(
+                if (recording) R.string.diagnostics_record_stop else R.string.diagnostics_record
+            )
+            recordPref?.summary = getString(
+                if (recording) R.string.diagnostics_recording else R.string.diagnostics_record_summary
+            )
+        }
+        refreshRecord()
+        recordPref?.setOnPreferenceClickListener {
+            if (com.vsekat.space.util.Diagnostics.isRecording(ctx)) {
+                Thread {
+                    val file = try {
+                        com.vsekat.space.util.Diagnostics.stopRecording(ctx)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    activity?.runOnUiThread {
+                        refreshRecord()
+                        if (file != null) {
+                            toast(getString(R.string.diagnostics_saved, file.name))
+                            DiagnosticsActivity.start(ctx)
+                        } else {
+                            toast(R.string.share_logs_failed)
+                        }
+                    }
+                }.start()
+            } else {
+                com.vsekat.space.util.Diagnostics.startRecording(ctx)
+                refreshRecord()
+                toast(R.string.diagnostics_recording)
+            }
+            true
+        }
+        findPreference<Preference>("diagnostics_logs")?.setOnPreferenceClickListener {
+            DiagnosticsActivity.start(ctx)
             true
         }
     }
@@ -386,69 +417,4 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun buildShareableLogFile(): File {
-        val context = requireContext()
-        val outDir = File(context.cacheDir, "shared_logs")
-        if (!outDir.exists()) {
-            outDir.mkdirs()
-        }
-
-        val fileName = "vsekat_log_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
-        val outFile = File(outDir, fileName)
-        FileOutputStream(outFile).use { fos ->
-            val header = buildString {
-                append("Caption: Manual Log Share from Settings\n\n")
-                append(getDeviceInfoString())
-                append("\n\n--- LOGCAT ---\n")
-            }
-            fos.write(header.toByteArray(StandardCharsets.UTF_8))
-
-            val process = Runtime.getRuntime().exec("logcat -d -v threadtime")
-            process.inputStream.use { input ->
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val len = input.read(buffer)
-                    if (len <= 0) break
-                    fos.write(buffer, 0, len)
-                }
-            }
-        }
-        return outFile
-    }
-
-    private fun shareLogFile(file: File) {
-        val context = requireContext()
-        val authority = context.packageName + ".fileprovider"
-        val uri = FileProvider.getUriForFile(context, authority, file)
-
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "VSekat debug logs")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        startActivity(Intent.createChooser(sendIntent, getString(R.string.share_logs_chooser_title)))
-    }
-
-    private fun getDeviceInfoString(): String {
-        return buildString {
-            append("DEVICE INFORMATION\n")
-            append("------------------\n")
-            append("Android Version: ").append(Build.VERSION.RELEASE).append("\n")
-            append("SDK Level: ").append(Build.VERSION.SDK_INT).append("\n")
-            append("Build ID: ").append(Build.ID).append("\n")
-            append("Build Display: ").append(Build.DISPLAY).append("\n")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                append("Security Patch: ").append(Build.VERSION.SECURITY_PATCH).append("\n")
-            }
-            append("Manufacturer: ").append(Build.MANUFACTURER).append("\n")
-            append("Brand: ").append(Build.BRAND).append("\n")
-            append("Model: ").append(Build.MODEL).append("\n")
-            append("Device: ").append(Build.DEVICE).append("\n")
-            append("Product: ").append(Build.PRODUCT).append("\n")
-            append("Board: ").append(Build.BOARD).append("\n")
-            append("Hardware: ").append(Build.HARDWARE).append("\n")
-            append("Supported ABIs: ").append(Build.SUPPORTED_ABIS.joinToString()).append("\n")
-        }
-    }
 }

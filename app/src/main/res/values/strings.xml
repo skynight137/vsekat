@@ -169,8 +169,20 @@
     <string name="wipe_gms_hint">This will wipe Google Play and all installed additions to it completely.</string>
     <string name="no_gms">Currently, there is no Google service environment on mobile phones.</string>
 
-    <string name="send_logs_title">Send Logs</string>
-    <string name="send_logs_summary">Create a debug log and share it with any app</string>
+    <string name="diagnostics_quick">Quick diagnostics</string>
+    <string name="diagnostics_quick_summary">Small current-status report (version, spaces, GMS, spoofing, storage). No log dump.</string>
+    <string name="diagnostics_record">Record logs</string>
+    <string name="diagnostics_record_summary">Start recording, reproduce the issue in a guest, then stop. Only that window is saved.</string>
+    <string name="diagnostics_record_stop">Stop recording</string>
+    <string name="diagnostics_recording">Recording… reproduce the issue, then tap Stop recording</string>
+    <string name="diagnostics_saved">Saved %1$s</string>
+    <string name="diagnostics_logs_title">Diagnostic logs</string>
+    <string name="diagnostics_logs_summary">View, share or delete saved diagnostic reports</string>
+    <string name="diagnostics_empty">No diagnostic reports yet</string>
+    <string name="diagnostics_delete_all">Delete all</string>
+    <string name="diagnostics_delete_all_message">Delete all saved diagnostic reports?</string>
+    <string name="delete">Delete</string>
+    <string name="share">Share</string>
 
     <string name="about_title">About</string>
     <string name="about_owner_title">Black00Z - VSekat</string>
@@ -205,7 +217,6 @@
     <string name="about_ai_note_summary">Made with Legacy Code and AI.</string>
 
     <string name="share_logs_chooser_title">Share debug logs</string>
-    <string name="share_logs_preparing">Preparing logs...</string>
     <string name="share_logs_failed">Failed to prepare logs</string>
     <string name="state_empty">Nothing here yet</string>
     <string name="search_hint">Search</string>
