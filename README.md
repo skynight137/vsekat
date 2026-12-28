@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/icon.png" width="160" alt="VSekat icon"></p>
+
 # VSekat — Virtual Space
 
 **Satu HP, banyak ruang.**
