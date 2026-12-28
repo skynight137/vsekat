@@ -1,0 +1,63 @@
+package top.niunaijun.blackbox.fake.device;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.security.SecureRandom;
+import java.util.HashSet;
+import java.util.Set;
+
+public class SpoofProfileGeneratorTest {
+
+    @Test
+    public void presetsAreCoherent() {
+        for (SpoofProfileGenerator.Preset p : SpoofProfileGenerator.PRESETS) {
+            // fingerprint = brand/product/device:release/id/incremental:type/tags
+            String[] parts = p.fingerprint.split("[:/]");
+            assertEquals(p.brand, parts[0]);
+            assertEquals(p.product, parts[1]);
+            assertEquals(p.device, parts[2]);
+            assertTrue(p.fingerprint.endsWith(":user/release-keys"));
+            assertTrue(!p.model.contains("S26"));
+        }
+    }
+
+    @Test
+    public void generatedProfileMatchesOnePresetWholly() {
+        SecureRandom random = new SecureRandom();
+        for (int i = 0; i < 50; i++) {
+            DeviceSpoofProfile profile = SpoofProfileGenerator.generate(random);
+            boolean matches = false;
+            for (SpoofProfileGenerator.Preset p : SpoofProfileGenerator.PRESETS) {
+                if (p.manufacturer.equals(profile.manufacturer)
+                        && p.brand.equals(profile.brand)
+                        && p.model.equals(profile.model)
+                        && p.device.equals(profile.device)
+                        && p.product.equals(profile.product)
+                        && p.fingerprint.equals(profile.fingerprint)) {
+                    matches = true;
+                }
+            }
+            assertTrue("profile must come from exactly one preset", matches);
+            assertTrue(profile.androidId.matches("[0-9a-f]{16}"));
+            assertTrue(profile.serial.matches("[0-9A-Z]{12}"));
+        }
+    }
+
+    @Test
+    public void androidIdsAreRandomAndFormatted() {
+        SecureRandom random = new SecureRandom();
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < 100; i++) {
+            String id = SpoofProfileGenerator.randomAndroidId(random);
+            assertTrue(id.matches("[0-9a-f]{16}"));
+            seen.add(id);
+        }
+        assertEquals(100, seen.size());
+        assertNotEquals(SpoofProfileGenerator.randomAndroidId(random),
+                SpoofProfileGenerator.randomAndroidId(random));
+    }
+}

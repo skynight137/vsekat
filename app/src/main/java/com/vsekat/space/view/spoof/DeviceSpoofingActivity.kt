@@ -53,13 +53,26 @@ class DeviceSpoofingActivity : BaseActivity() {
             toast(R.string.device_spoofing_reset)
         }
 
-        viewBinding.samsungPresetButton.setOnClickListener {
-            fillFields(DeviceSpoofManager.getSamsungPreset(currentUserID()))
-            toast(R.string.device_spoofing_samsung_loaded)
+        viewBinding.generateButton.setOnClickListener {
+            val profile = DeviceSpoofManager.generateAndSave(currentUserID())
+            fillFields(profile)
+            toast(R.string.spoofing_generated)
+        }
+
+        viewBinding.advancedToggleButton.setOnClickListener {
+            val section = viewBinding.advancedSection
+            section.visibility =
+                    if (section.visibility == android.view.View.VISIBLE)
+                        android.view.View.GONE else android.view.View.VISIBLE
         }
     }
 
     private fun fillFields(profile: DeviceSpoofProfile) {
+        viewBinding.currentProfile.text =
+                "${profile.manufacturer} ${profile.model}\n" +
+                "${profile.brand}/${profile.product}/${profile.device}\n" +
+                "${profile.fingerprint}\n" +
+                "serial ${profile.serial} · android_id ${profile.androidId}"
         viewBinding.deviceManufacturerEdit.setText(profile.manufacturer)
         viewBinding.deviceModelEdit.setText(profile.model)
         viewBinding.androidIdEdit.setText(profile.androidId)

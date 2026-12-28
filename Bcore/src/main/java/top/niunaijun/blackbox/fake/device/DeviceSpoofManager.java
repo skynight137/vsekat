@@ -73,21 +73,14 @@ public final class DeviceSpoofManager {
         );
     }
 
-    public static DeviceSpoofProfile getSamsungPreset(int userId) {
-        return new DeviceSpoofProfile(
-                "Samsung",
-                "samsung",
-                "Galaxy S26+",
-                "s26plus",
-                "s26plus",
-                "samsung/s26plus/s26plus:16/BBX1.260329.001/S26PLUS:user/release-keys",
-                "S26PBBX260329",
-                getOrCreateGeneratedAndroidId(userId)
-        );
+    /** Generate a fresh coherent profile and persist it for this space. */
+    public static DeviceSpoofProfile generateAndSave(int userId) {
+        DeviceSpoofProfile profile = SpoofProfileGenerator.generate(SECURE_RANDOM);
+        saveProfile(userId, profile);
+        return profile;
     }
 
-    public static void saveUserProfile(int userId, String manufacturer, String model, String androidId) {
-        DeviceSpoofProfile profile = buildCustomProfile(userId, manufacturer, model, androidId);
+    public static void saveProfile(int userId, DeviceSpoofProfile profile) {
         prefs().edit()
                 .putString(KEY_MANUFACTURER + userId, profile.manufacturer)
                 .putString(KEY_BRAND + userId, profile.brand)
@@ -98,6 +91,17 @@ public final class DeviceSpoofManager {
                 .putString(KEY_SERIAL + userId, profile.serial)
                 .putString(KEY_ANDROID_ID + userId, profile.androidId)
                 .commit();
+    }
+
+    public static void saveUserProfile(int userId, String manufacturer, String model, String androidId) {
+        // Advanced manual edit: only these three fields change. The rest
+        // stays from the current (generated) profile instead of being
+        // fabricated, so we never invent an incoherent fingerprint.
+        DeviceSpoofProfile current = getProfile(userId);
+        saveProfile(userId, new DeviceSpoofProfile(
+                normalizeManufacturer(manufacturer), current.brand, normalizeModel(model),
+                current.device, current.product, current.fingerprint, current.serial,
+                normalizeAndroidId(androidId, userId)));
     }
 
     public static void resetToDefaults(int userId) {
@@ -146,26 +150,6 @@ public final class DeviceSpoofManager {
         return !TextUtils.isEmpty(value) && value.matches("(?i)[0-9a-f]{16}");
     }
 
-    private static DeviceSpoofProfile buildCustomProfile(int userId, String manufacturer, String model, String androidId) {
-        String safeManufacturer = normalizeManufacturer(manufacturer);
-        String safeBrand = normalizeBrand(safeManufacturer);
-        String safeModel = normalizeModel(model);
-        String safeDevice = slugify(safeModel);
-        String safeProduct = safeDevice;
-        String safeFingerprint = safeBrand + "/" + safeProduct + "/" + safeDevice + ":16/BBX1.260329.001/BBB001:user/release-keys";
-        String safeSerial = stableSerial(safeManufacturer + "_" + safeModel + "_" + userId);
-        String safeAndroidId = normalizeAndroidId(androidId, userId);
-        return new DeviceSpoofProfile(
-                safeManufacturer,
-                safeBrand,
-                safeModel,
-                safeDevice,
-                safeProduct,
-                safeFingerprint,
-                safeSerial,
-                safeAndroidId
-        );
-    }
 
     private static String normalizeManufacturer(String manufacturer) {
         if (TextUtils.isEmpty(manufacturer)) {
@@ -178,9 +162,6 @@ public final class DeviceSpoofManager {
         return trimmed.substring(0, 1).toUpperCase(Locale.US) + trimmed.substring(1);
     }
 
-    private static String normalizeBrand(String manufacturer) {
-        return slugify(manufacturer);
-    }
 
     private static String normalizeModel(String model) {
         if (TextUtils.isEmpty(model)) {
@@ -262,24 +243,9 @@ public final class DeviceSpoofManager {
         return TextUtils.isEmpty(hash) ? "0f0f0f0f0f0f0f0f" : hash.substring(0, 16).toLowerCase(Locale.US);
     }
 
-    private static String stableSerial(String seed) {
-        String hash = Md5Utils.md5(seed);
-        if (TextUtils.isEmpty(hash)) {
-            return "BBB000000000";
-        }
-        String normalized = hash.toUpperCase(Locale.US);
-        return normalized.length() >= 12 ? normalized.substring(0, 12) : String.format(Locale.US, "%1$-12s", normalized).replace(' ', '0');
-    }
 
     private static String valueOrDefault(String value, String fallback) {
         return TextUtils.isEmpty(value) ? fallback : value;
     }
 
-    private static String slugify(String input) {
-        if (TextUtils.isEmpty(input)) {
-            return "device";
-        }
-        String normalized = input.toLowerCase(Locale.US).replaceAll("[^a-z0-9]+", "");
-        return TextUtils.isEmpty(normalized) ? "device" : normalized;
-    }
 }

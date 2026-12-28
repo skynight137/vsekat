@@ -26,7 +26,14 @@ for upstream attribution and history.
 - Virtual Android IDs stable between launches
 - Per-virtual-process WebView data directory
 - Freeze / auto-freeze
-- Device spoofing: custom device model, manufacturer, and Android ID
+- Spoofing: randomized coherent identity per space (Generate button;
+  whole real-device presets, never mixed fields, fresh serial +
+  SecureRandom Android ID, stable until regenerated; manual edit is
+  Advanced-only). Applied surfaces: Build
+  manufacturer/brand/model/device/product/fingerprint/serial,
+  ro.product.*/ro.build.fingerprint/ro.serialno, Settings.Secure
+  Android ID. Not covered yet: advertising ID, app set ID, Widevine,
+  IMEI/MAC, locale/timezone, GPU/sensor/ABI
 - Fake location
 - Host UI: Material 3 (Views, existing material library — no Compose
   rewrite, no extra UI libraries), Angkasa palette (deep-space navy /
@@ -108,12 +115,11 @@ install over each other; local fallback is 0.1.0 / 100.
 
 ## Known gaps (honest)
 
-- **Spoofing is shallow today:** only model / manufacturer / Android ID.
-  Precise per-space identity (advertising/app-set/Widevine IDs,
-  fingerprint, telephony, MAC/BSSID, timezone/locale, screen, sensors,
-  ABI, GL renderer, shader precision — consistent across surfaces) is
-  the main VSekat development work. Inconsistent spoof presets must be
-  fixed or disabled, never shipped as decoration.
+- **Spoofing coverage is partial:** applied surfaces are listed under
+  Spoofing above; advertising/app-set/Widevine IDs, IMEI/MAC,
+  locale/timezone and GPU/sensor/ABI still show host values, so a
+  determined checker can spot inconsistency. Expanding coverage
+  consistently is the main VSekat development work.
 - **ARM only:** no x86/x86_64, so ordinary x86_64 emulator e2e does not
   work; testing is ARM emulator / device.
 - **targetSdk 28** is old and likely load-bearing for hook

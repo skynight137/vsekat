@@ -37,7 +37,7 @@
     <string name="tg_group">Telegram Group</string>
     <string name="fake_location">Fake Location(Preview)</string>
     <string name="fake_location_pick">Pick fake location</string>
-    <string name="device_spoofing">Device Spoofing</string>
+    <string name="device_spoofing">Spoofing</string>
     <string name="blackbox_gallery_title">VSekat Gallery</string>
     <string name="blackbox_gallery_menu">VSekat Gallery</string>
     <string name="blackbox_gallery_choose_user">Choose VSekat user</string>
@@ -57,16 +57,14 @@
     <string name="blackbox_gallery_share_failed">Could not share this media</string>
     <string name="blackbox_gallery_share_label">Send to VSekat Gallery</string>
     <string name="blackbox_gallery_video_badge">VIDEO</string>
-    <string name="device_spoofing_summary">Change the visible device identity for the current VSekat profile. These values stay inside the container and apply to apps launched in this profile.</string>
+    <string name="device_spoofing_summary">Randomized coherent identity for this space. Applied: Build manufacturer/brand/model/device/product/fingerprint/serial, matching ro.product.* / ro.build.fingerprint / ro.serialno properties, and Settings.Secure Android ID. Not covered yet: advertising ID, app set ID, Widevine ID, IMEI/MAC, locale/timezone, GPU/sensor/ABI. Generate again for a new identity; it stays stable until then.</string>
     <string name="device_spoofing_manufacturer">Device Manufacturer</string>
     <string name="device_spoofing_model">Device Model</string>
     <string name="device_spoofing_android_id">Android ID</string>
     <string name="device_spoofing_accept_change">Accept Change</string>
     <string name="device_spoofing_reset_to_default">Reset to Default</string>
-    <string name="device_spoofing_samsung_preset">Samsung</string>
-    <string name="device_spoofing_saved">Device spoofing was updated for this profile</string>
+    <string name="device_spoofing_saved">Spoofing was updated for this space</string>
     <string name="device_spoofing_reset">VSekat default device values were restored</string>
-    <string name="device_spoofing_samsung_loaded">Samsung Galaxy S26+ values loaded. Tap Accept Change to save them.</string>
     <string name="device_spoofing_invalid_android_id">Android ID must be 16 hexadecimal characters</string>
     <string name="device_spoofing_fill_required">Device Manufacturer and Device Model are required</string>
     <string name="real_location">Real Location</string>
@@ -236,4 +234,7 @@
     <string name="settings_cat_support">Support</string>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_no_results">No settings match your search</string>
+    <string name="spoofing_generate">Generate random identity</string>
+    <string name="spoofing_generated">New identity generated for this space. Relaunch guest apps to apply.</string>
+    <string name="spoofing_advanced">Advanced (manual)</string>
 </resources>
