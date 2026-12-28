@@ -31,6 +31,7 @@ I made this fork to make the apps I actually care about usable in a virtualized 
 <summary>15.12.26 - 4.9 - Stable Beta: Browser, WebView, Backup, Restore and more!</summary>
 
 ### Adblock via VPN Toggle
+> Removed in VSekat on 2026-12-29; kept here only as upstream history.
 The BBox now blocks ads with a DNS filter through Android’s local VPN. It checks for a new filter list when you turn it on or open BlackBox, then about every 4 hours while BlackBox stays active.
 
 ### Backup, Restore, Cloning and Android IDs

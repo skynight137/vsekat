@@ -23,11 +23,6 @@
                 app:summary="@string/daemon_enable_summary" />
 
 
-        <SwitchPreferenceCompat
-                app:key="ad_block_dns"
-                app:title="@string/ad_block_dns_title"
-                app:summary="@string/ad_block_dns_summary"
-                app:defaultValue="false" />
 
         <SwitchPreferenceCompat
                 app:key="disable_flag_secure"

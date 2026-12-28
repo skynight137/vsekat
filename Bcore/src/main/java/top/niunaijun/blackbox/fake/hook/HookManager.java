@@ -158,7 +158,12 @@ public class HookManager {
             addInjector(new ILocationManagerProxy());
             addInjector(new IStorageManagerProxy());
             addInjector(new ILauncherAppsProxy());
-            addInjector(new ILocaleManagerProxy());
+            // ILocaleManager exists on Android 13+ only; on older releases
+            // the hook always failed with ClassNotFoundException (non-fatal
+            // but noisy, seen in the 2026-12-29 log on Android 12).
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                addInjector(new ILocaleManagerProxy());
+            }
             addInjector(new IJobServiceProxy());
             addInjector(new IAccessibilityManagerProxy());
             addInjector(new ITelephonyRegistryProxy());

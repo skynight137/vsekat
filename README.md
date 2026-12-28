@@ -27,11 +27,6 @@ for upstream attribution and history.
 - Per-virtual-process WebView data directory
 - Freeze / auto-freeze
 - Device spoofing: custom device model, manufacturer, and Android ID
-- DNS ad blocking: **local, on-device only** — no external VPN
-  provider. A DNS-only local VPN filters ad/tracker domains using the
-  StevenBlack hosts list (refreshed about every 4 hours while active).
-  Needs Android 10+ and VPN consent; another VPN cannot run at the
-  same time; encrypted DNS / direct-IP traffic may bypass it
 - Fake location
 - Theme: Follow system (default), Light, or Dark
   (Settings → Theme; legacy dark-mode switch migrates:
@@ -136,8 +131,8 @@ install over each other; local fallback is 0.1.0 / 100.
     work-runtime 2.7.1)
 - The legacy upstream "Use VPN Network" toggle was removed: it was a
   stub with no packet forwarding and no provider (black-holed traffic
-  on modern Android). There is no general-traffic VPN in VSekat; the
-  only VPN surface is the local DNS ad-blocking filter above.
+  on modern Android). There is no VPN in VSekat. The inherited local
+  DNS ad-blocking filter was removed entirely on 2026-12-29.
 - Engine internals keep the upstream `top.niunaijun.blackbox` package
   (stub class names are load-bearing); only the app identity was
   rebranded to `com.vsekat.space` / gallery stub `com.vsekat.gallery`.

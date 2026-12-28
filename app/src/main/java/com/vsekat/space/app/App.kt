@@ -76,6 +76,18 @@ class App : Application() {
             }
 
             try {
+                // DNS ad blocking was removed 2026-12-29: drop its stored
+                // preference and cancel its leftover filter-update work.
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+                    .edit().remove("ad_block_dns").apply()
+                val wm = androidx.work.WorkManager.getInstance(this)
+                wm.cancelUniqueWork("blackbox-adblock-filter-even")
+                wm.cancelUniqueWork("blackbox-adblock-filter-odd")
+            } catch (e: Exception) {
+                Log.e("App", "Error cleaning removed ad-block state: ${e.message}")
+            }
+
+            try {
                 if (UpdateChecker.isAutoUpdateEnabled(this)) {
                     UpdateWorker.schedule(this)
                 }

@@ -1,26 +1,10 @@
 package com.vsekat.space.view.base
 
-import com.vsekat.space.network.adblock.AdBlockFilterStatusBanner
-import com.vsekat.space.network.adblock.AdBlockFilterUpdateScheduler
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.Toolbar
 
 
 open class BaseActivity : AppCompatActivity() {
-
-    private var adBlockFilterStatusBanner: AdBlockFilterStatusBanner? = null
-
-    override fun onResume() {
-        super.onResume()
-        AdBlockFilterUpdateScheduler.onAppForegrounded(this)
-        adBlockFilterStatusBanner = AdBlockFilterStatusBanner(this).also { it.attach() }
-    }
-
-    override fun onPause() {
-        adBlockFilterStatusBanner?.detach()
-        adBlockFilterStatusBanner = null
-        super.onPause()
-    }
 
     protected fun initToolbar(toolbar: Toolbar,title:Int, showBack: Boolean = false, onBack: (() -> Unit)? = null) {
         setSupportActionBar(toolbar)

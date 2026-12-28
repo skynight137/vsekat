@@ -25,25 +25,25 @@ static struct {
 
 } HookEnv;
 
-static const char *GetMethodDesc(JNIEnv *env, jobject javaMethod) {
+static const char *GetMethodString(JNIEnv *env, jmethodID id, jobject javaMethod) {
+    if (!HookEnv.method_utils_class || !id || !javaMethod) return nullptr;
     auto desc = reinterpret_cast<jstring>(env->CallStaticObjectMethod(HookEnv.method_utils_class,
-                                                                      HookEnv.get_method_desc_id,
-                                                                      javaMethod));
+                                                                      id, javaMethod));
+    if (env->ExceptionCheck()) { env->ExceptionClear(); return nullptr; }
+    if (!desc) return nullptr;
     return env->GetStringUTFChars(desc, JNI_FALSE);
+}
+
+static const char *GetMethodDesc(JNIEnv *env, jobject javaMethod) {
+    return GetMethodString(env, HookEnv.get_method_desc_id, javaMethod);
 }
 
 static const char *GetMethodDeclaringClass(JNIEnv *env, jobject javaMethod) {
-    auto desc = reinterpret_cast<jstring>(env->CallStaticObjectMethod(HookEnv.method_utils_class,
-                                                                      HookEnv.get_method_declaring_class_id,
-                                                                      javaMethod));
-    return env->GetStringUTFChars(desc, JNI_FALSE);
+    return GetMethodString(env, HookEnv.get_method_declaring_class_id, javaMethod);
 }
 
 static const char *GetMethodName(JNIEnv *env, jobject javaMethod) {
-    auto desc = reinterpret_cast<jstring>(env->CallStaticObjectMethod(HookEnv.method_utils_class,
-                                                                      HookEnv.get_method_name_id,
-                                                                      javaMethod));
-    return env->GetStringUTFChars(desc, JNI_FALSE);
+    return GetMethodString(env, HookEnv.get_method_name_id, javaMethod);
 }
 
 inline static uint32_t GetAccessFlags(const char *art_method) {
@@ -89,10 +89,14 @@ inline static bool ClearFastNativeFlag(char *art_method) {
 }
 
 static void *GetArtMethod(JNIEnv *env, jclass clazz, jmethodID methodId) {
+    if (!clazz || !methodId) return nullptr;
     if (HookEnv.api_level >= __ANDROID_API_Q__) {
         jclass executable = env->FindClass("java/lang/reflect/Executable");
+        if (!executable) { env->ExceptionClear(); return nullptr; }
         jfieldID artId = env->GetFieldID(executable, "artMethod", "J");
+        if (!artId) { env->ExceptionClear(); ALOGE("Executable.artMethod unresolved"); return nullptr; }
         jobject method = env->ToReflectedMethod(clazz, methodId, true);
+        if (!method) { env->ExceptionClear(); return nullptr; }
         return reinterpret_cast<void *>(env->GetLongField(method, artId));
     } else {
         return methodId;
@@ -100,9 +104,24 @@ static void *GetArtMethod(JNIEnv *env, jclass clazz, jmethodID methodId) {
 }
 
 static void *GetFieldMethod(JNIEnv *env, jobject field) {
+    if (!field) return nullptr;
     if (HookEnv.api_level >= __ANDROID_API_Q__) {
         jclass fieldClass = env->FindClass("java/lang/reflect/Field");
+        if (!fieldClass) { env->ExceptionClear(); return nullptr; }
+        // Prefer the artField field directly (mirrors Executable.artMethod).
+        // Field.getArtField() does not resolve on Android 12/MIUI and the
+        // old code called CallLongMethod with mid==null -> SIGABRT.
+        jfieldID artId = env->GetFieldID(fieldClass, "artField", "J");
+        if (artId) {
+            return reinterpret_cast<void *>(env->GetLongField(field, artId));
+        }
+        env->ExceptionClear();
         jmethodID getArtField = env->GetMethodID(fieldClass, "getArtField", "()J");
+        if (!getArtField) {
+            env->ExceptionClear();
+            ALOGE("Field.artField/getArtField unresolved; skipping field hook");
+            return nullptr;
+        }
         return reinterpret_cast<void *>(env->CallLongMethod(field, getArtField));
     } else {
         return env->FromReflectedField(field);
@@ -110,6 +129,7 @@ static void *GetFieldMethod(JNIEnv *env, jobject field) {
 }
 
 bool CheckFlags(void *artMethod) {
+    if (!artMethod) return false;
     char *method = static_cast<char *>(artMethod);
     
     
@@ -131,6 +151,10 @@ void JniHook::HookJniFun(JNIEnv *env, jobject java_method, void *new_fun,
     const char *class_name = GetMethodDeclaringClass(env, java_method);
     const char *method_name = GetMethodName(env, java_method);
     const char *sign = GetMethodDesc(env, java_method);
+    if (!class_name || !method_name || !sign) {
+        ALOGE("HookJniFun: method metadata unresolved, skipping");
+        return;
+    }
     HookJniFun(env, class_name, method_name, sign, new_fun, orig_fun, is_static);
 }
 
@@ -190,6 +214,7 @@ __attribute__((section (".mytext")))  JNICALL void set_method_accessible
         (JNIEnv *env, jclass obj, jclass clazz, jobject method) {
     jmethodID methodId = env->FromReflectedMethod(method);
     char *art_method = static_cast<char *>(GetArtMethod(env, clazz, methodId));
+    if (!art_method) { ALOGE("setAccessible(Method): artMethod unresolved"); return; }
     AddAccessFlag(art_method, kAccPublic);
     if (HookEnv.api_level >= __ANDROID_API_Q__) {
         AddAccessFlag(art_method, kAccPublicApi);
@@ -199,6 +224,7 @@ __attribute__((section (".mytext")))  JNICALL void set_method_accessible
 __attribute__((section (".mytext")))  JNICALL void set_field_accessible
         (JNIEnv *env, jclass obj, jclass clazz, jobject field) {
     char *artField = static_cast<char *>(GetFieldMethod(env, field));
+    if (!artField) { ALOGE("setAccessible(Field): artField unresolved"); return; }
     AddAccessFlag(artField, kAccPublic);
     if (HookEnv.api_level >= __ANDROID_API_Q__) {
         AddAccessFlag(artField, kAccPublicApi);
@@ -208,6 +234,7 @@ __attribute__((section (".mytext")))  JNICALL void set_field_accessible
 
 void registerNative(JNIEnv *env) {
     jclass clazz = env->FindClass("top/niunaijun/jnihook/jni/JniHook");
+    if (!clazz) { env->ExceptionClear(); ALOGE("JniHook class not found"); return; }
     JNINativeMethod gMethods[] = {
             {"nativeOffset",  "()V",                                            (void *) native_offset},
             {"nativeOffset2", "()V",                                            (void *) native_offset2},
@@ -234,10 +261,18 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
                                                                         true));
     void *nativeOffsetField2 = GetFieldMethod(env, env->ToReflectedField(clazz, nativeOffsetField2Id,
                                                                          true));
+    if (!nativeOffsetField || !nativeOffsetField2) {
+        ALOGE("init jni hook error. artField unresolved, native hooks disabled");
+        return;
+    }
     HookEnv.art_field_size = (size_t) nativeOffsetField2 - (size_t) nativeOffsetField;
 
     void *nativeOffset = GetArtMethod(env, clazz, nativeOffsetId);
     void *nativeOffset2 = GetArtMethod(env, clazz, nativeOffset2Id);
+    if (!nativeOffset || !nativeOffset2) {
+        ALOGE("init jni hook error. artMethod unresolved, native hooks disabled");
+        return;
+    }
     HookEnv.art_method_size = (size_t) nativeOffset2 - (size_t) nativeOffset;
 
     int i = 0;
@@ -301,6 +336,7 @@ void JniHook::InitJniHook(JNIEnv *env, int api_level) {
     }
 
     HookEnv.method_utils_class = env->FindClass("top/niunaijun/jnihook/MethodUtils");
+    if (!HookEnv.method_utils_class) { env->ExceptionClear(); ALOGE("MethodUtils not found"); return; }
     HookEnv.get_method_desc_id = env->GetStaticMethodID(HookEnv.method_utils_class, "getDesc",
                                                         "(Ljava/lang/reflect/Method;)Ljava/lang/String;");
     HookEnv.get_method_declaring_class_id = env->GetStaticMethodID(HookEnv.method_utils_class,

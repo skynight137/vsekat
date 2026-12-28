@@ -46,21 +46,25 @@ JNIEnv *ensureEnvCreated() {
 
 int BoxCore::getCallingUid(JNIEnv *env, int orig) {
     env = ensureEnvCreated();
+    if (!VMEnv.NativeCoreClass || !VMEnv.getCallingUidId) return orig;
     return env->CallStaticIntMethod(VMEnv.NativeCoreClass, VMEnv.getCallingUidId, orig);
 }
 
 jstring BoxCore::redirectPathString(JNIEnv *env, jstring path) {
     env = ensureEnvCreated();
+    if (!VMEnv.NativeCoreClass || !VMEnv.redirectPathString) return path;
     return (jstring) env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathString, path);
 }
 
 jobject BoxCore::redirectPathFile(JNIEnv *env, jobject path) {
     env = ensureEnvCreated();
+    if (!VMEnv.NativeCoreClass || !VMEnv.redirectPathFile) return path;
     return env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.redirectPathFile, path);
 }
 
 jlongArray BoxCore::loadEmptyDex(JNIEnv *env) {
     env = ensureEnvCreated();
+    if (!VMEnv.NativeCoreClass || !VMEnv.loadEmptyDex) return nullptr;
     return (jlongArray) env->CallStaticObjectMethod(VMEnv.NativeCoreClass, VMEnv.loadEmptyDex);
 }
 
@@ -90,7 +94,9 @@ void hideXposed(JNIEnv *env, jclass clazz) {
 void init(JNIEnv *env, jobject clazz, jint api_level) {
     ALOGD("NativeCore init.");
     VMEnv.api_level = api_level;
-    VMEnv.NativeCoreClass = (jclass) env->NewGlobalRef(env->FindClass(VMCORE_CLASS));
+    jclass nativeCoreClass = env->FindClass(VMCORE_CLASS);
+    if (!nativeCoreClass) { env->ExceptionClear(); ALOGE("NativeCore class not found"); return; }
+    VMEnv.NativeCoreClass = (jclass) env->NewGlobalRef(nativeCoreClass);
     VMEnv.getCallingUidId = env->GetStaticMethodID(VMEnv.NativeCoreClass, "getCallingUid", "(I)I");
     VMEnv.redirectPathString = env->GetStaticMethodID(VMEnv.NativeCoreClass, "redirectPath",
                                                       "(Ljava/lang/String;)Ljava/lang/String;");
