@@ -243,10 +243,10 @@ public class XiaomiPermissionManager {
             
             android.app.NotificationChannel mainChannel = new android.app.NotificationChannel(
                 "blackbox_main",
-                "BlackBox Core",
+                "VSekat Core",
                 NotificationManager.IMPORTANCE_HIGH
             );
-            mainChannel.setDescription("Core BlackBox functionality notifications");
+            mainChannel.setDescription("Core VSekat functionality notifications");
             mainChannel.enableLights(true);
             mainChannel.enableVibration(true);
             mainChannel.setShowBadge(true);
@@ -257,7 +257,7 @@ public class XiaomiPermissionManager {
             
             android.app.NotificationChannel backgroundChannel = new android.app.NotificationChannel(
                 "blackbox_background",
-                "BlackBox Background",
+                "VSekat Background",
                 NotificationManager.IMPORTANCE_LOW
             );
             backgroundChannel.setDescription("Background service notifications");

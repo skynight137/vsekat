@@ -1152,7 +1152,7 @@ public class BlackBoxCore extends ClientConfiguration {
         try {
             
             if (packageName.equals(getHostPkg())) {
-                return new InstallResult().installError("Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
+                return new InstallResult().installError("Cannot clone VSekat app from within VSekat. This would create infinite recursion and is not allowed for security reasons.");
             }
             
             PackageInfo packageInfo = getPackageManager().getPackageInfo(packageName, 0);
@@ -1170,7 +1170,7 @@ public class BlackBoxCore extends ClientConfiguration {
             if (packageInfo != null) {
                 String packageName = packageInfo.packageName;
                 if (packageName.equals(getHostPkg())) {
-                    return new InstallResult().installError("Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
+                    return new InstallResult().installError("Cannot clone VSekat app from within VSekat. This would create infinite recursion and is not allowed for security reasons.");
                 }
             }
         } catch (Exception e) {
@@ -1496,7 +1496,7 @@ public class BlackBoxCore extends ClientConfiguration {
     private void initNotificationManager() {
         NotificationManager nm = (NotificationManager) BlackBoxCore.getContext().getSystemService(Context.NOTIFICATION_SERVICE);
         String CHANNEL_ONE_ID = BlackBoxCore.getContext().getPackageName() + ".blackbox_core";
-        String CHANNEL_ONE_NAME = "blackbox_core";
+        String CHANNEL_ONE_NAME = "VSekat Core";
         if (BuildCompat.isOreo()) {
             NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ONE_ID,
                     CHANNEL_ONE_NAME, NotificationManager.IMPORTANCE_HIGH);
@@ -2183,7 +2183,7 @@ public class BlackBoxCore extends ClientConfiguration {
                             }
                             
                             builder.setSmallIcon(android.R.drawable.stat_notify_error)
-                                   .setContentTitle("BlackBox Log Upload Failed")
+                                   .setContentTitle("VSekat Log Upload Failed")
                                    .setContentText(error)
                                    .setAutoCancel(true);
                                    
@@ -2214,7 +2214,7 @@ public class BlackBoxCore extends ClientConfiguration {
                             }
 
                             builder.setSmallIcon(android.R.drawable.stat_sys_upload_done)
-                                   .setContentTitle("BlackBox Log Upload")
+                                   .setContentTitle("VSekat Log Upload")
                                    .setContentText("Logs sent successfully")
                                    .setAutoCancel(true);
 

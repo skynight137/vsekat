@@ -1369,7 +1369,7 @@ public final class BlackBoxMediaStore {
 
     private static String bucketDisplayName(String relativePath) {
         if (TextUtils.isEmpty(relativePath)) {
-            return "BlackBoxGallery";
+            return "VSekatGallery";
         }
         String normalized = relativePath;
         if (normalized.endsWith("/")) {

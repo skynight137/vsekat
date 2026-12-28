@@ -74,10 +74,10 @@ public class ProxyVpnService extends VpnService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "BlackBox VPN Service",
+                "VSekat VPN Service",
                 NotificationManager.IMPORTANCE_LOW
             );
-            channel.setDescription("VPN service for BlackBox network access");
+            channel.setDescription("VPN service for VSekat network access");
             channel.setShowBadge(false);
             
             NotificationManager notificationManager = getSystemService(NotificationManager.class);
@@ -98,7 +98,7 @@ public class ProxyVpnService extends VpnService {
         }
         
         return builder
-            .setContentTitle("BlackBox VPN Active")
+            .setContentTitle("VSekat VPN Active")
             .setContentText("Managing network access for sandboxed apps")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)
@@ -124,7 +124,7 @@ public class ProxyVpnService extends VpnService {
             Builder builder = new Builder();
             
             
-            builder.setSession("BlackBox VPN");
+            builder.setSession("VSekat VPN");
             
             
             builder.addAddress("10.0.0.2", 32);
@@ -140,7 +140,7 @@ public class ProxyVpnService extends VpnService {
             builder.addAllowedApplication(getPackageName());
             
             
-            builder.setSession("BlackBox Internet Access");
+            builder.setSession("VSekat Internet Access");
             
             Slog.d(TAG, "VPN builder configured, establishing interface...");
             

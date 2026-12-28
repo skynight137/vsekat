@@ -1383,7 +1383,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             recoverUninstallTransactions(packageName);
             String hostPackageName = BlackBoxCore.getHostPkg();
             if (packageName.equals(hostPackageName)) {
-                return result.installError("Cannot clone BlackBox app from within BlackBox. This would create infinite recursion and is not allowed for security reasons.");
+                return result.installError("Cannot clone VSekat app from within VSekat. This would create infinite recursion and is not allowed for security reasons.");
             }
             if (!recoverInterruptedPackageInstall(packageName)) {
                 return result.installError("Could not recover the previous installation for "

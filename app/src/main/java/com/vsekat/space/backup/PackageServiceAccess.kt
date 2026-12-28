@@ -26,7 +26,7 @@ internal object PackageServiceAccess {
                     manager.clearServiceCache()
                 }
             } else {
-                lastError = RemoteException("BlackBox package service is unavailable")
+                lastError = RemoteException("VSekat package service is unavailable")
                 manager.clearServiceCache()
             }
 
@@ -35,11 +35,11 @@ internal object PackageServiceAccess {
                     Thread.sleep(250L * attempt)
                 } catch (interrupted: InterruptedException) {
                     Thread.currentThread().interrupt()
-                    throw IOException("Interrupted while reconnecting to the BlackBox package service", interrupted)
+                    throw IOException("Interrupted while reconnecting to the VSekat package service", interrupted)
                 }
             }
         }
 
-        throw IOException("BlackBox package service could not complete the operation", lastError)
+        throw IOException("VSekat package service could not complete the operation", lastError)
     }
 }
