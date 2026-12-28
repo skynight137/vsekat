@@ -33,6 +33,19 @@ for upstream attribution and history.
   Needs Android 10+ and VPN consent; another VPN cannot run at the
   same time; encrypted DNS / direct-IP traffic may bypass it
 - Fake location
+- Theme: Follow system (default), Light, or Dark
+  (Settings → Theme; legacy dark-mode switch migrates:
+  on → Dark, off/absent → Follow system)
+- Per-guest **Clear Cache** vs **Clear Data** (long-press a guest):
+  Clear Cache stops the guest and deletes only its cache/code_cache
+  (internal, device-encrypted, external) in that space — login,
+  settings and files stay; Clear Data wipes everything for that
+  guest in that space, login included
+- Daemon (Settings): a foreground service that keeps the VSekat
+  core process active in the background so guests stay reachable.
+  It is **not** a wake lock and does not hold the CPU awake
+  (unlike Termux `termux-wake-lock`); package backup/restore enable
+  it temporarily when needed
 - "Fallback for Some Apps" (default off): attaches real host
   signing/certificate data for certain package checks. This reduces
   sandbox privacy; enable only if an app fails to start or shows
@@ -93,8 +106,26 @@ install over each other; local fallback is 0.1.0 / 100.
 - **targetSdk 28** is old and likely load-bearing for hook
   compatibility; raising it needs its own strategy + evidence.
 - **Lint is report-only** in CI until the upstream baseline is cleaned.
-- Dependency sources include JitPack and Aliyun mirrors and some old
-  libraries; supply-chain hardening is pending before any wide release.
+- **Dependency supply chain:** Aliyun (Alibaba Cloud) Maven mirrors
+  were removed 2026-12-28 — everything resolves from
+  google()/mavenCentral() except legacy GitHub/Gitee-sourced
+  libraries that only exist on JitPack, which is kept for those
+  alone. Known low-rate/legacy dependencies (hardening list,
+  replace or vendor before any wide release):
+  - `com.gitee.cbfg5210:RVAdapter:0.3.7` (Gitee via JitPack)
+  - `com.github.Ferfalk:SimpleSearchView:0.2.0` (JitPack)
+  - `com.github.Othershe:CornerLabelView:1.0.0` (JitPack)
+  - `com.github.nukc.stateview:kotlin:2.2.0` (JitPack)
+  - `com.github.tiann:FreeReflection:3.2.2` (JitPack, Bcore)
+  - `com.tbuonomo:dotsindicator:4.2`
+  - `com.afollestad.material-dialogs:*:3.3.0` (unmaintained line)
+  - `com.moandjiezana.toml:toml4j:0.7.2` (Bcore)
+  - `org.osmdroid:osmdroid-android:6.1.11`
+  - Local AARs without source in `app/libs`:
+    `catloading-release.aar`, `floatingview-release.aar`
+  - Old AndroidX in Bcore/app (appcompat 1.2.0, material 1.3.0,
+    recyclerview 1.2.1, lifecycle 2.3.1, preference-ktx 1.1.1,
+    work-runtime 2.7.1)
 - The legacy upstream "Use VPN Network" toggle was removed: it was a
   stub with no packet forwarding and no provider (black-holed traffic
   on modern Android). There is no general-traffic VPN in VSekat; the

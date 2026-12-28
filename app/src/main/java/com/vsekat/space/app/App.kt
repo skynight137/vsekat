@@ -4,8 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.util.Log
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.preference.PreferenceManager
+import com.vsekat.space.util.ThemePreference
 import top.niunaijun.blackbox.BlackBoxCore
 
 
@@ -69,14 +68,9 @@ class App : Application() {
             super.onCreate()
 
             try {
-                val sp = PreferenceManager.getDefaultSharedPreferences(this)
-                val darkMode = sp.getBoolean("dark_mode", false)
-                AppCompatDelegate.setDefaultNightMode(
-                        if (darkMode) AppCompatDelegate.MODE_NIGHT_YES
-                        else AppCompatDelegate.MODE_NIGHT_NO
-                )
+                ThemePreference.applyFrom(this)
             } catch (e: Exception) {
-                Log.e("App", "Error applying dark mode: ${e.message}")
+                Log.e("App", "Error applying theme: ${e.message}")
             }
 
             AppManager.doOnCreate(mContext)

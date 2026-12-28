@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.os.Build
 import androidx.core.content.FileProvider
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatDelegate
+import androidx.preference.ListPreference
 import androidx.preference.PreferenceManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.Preference
@@ -19,6 +19,7 @@ import com.vsekat.space.app.AppFreezeManager
 import com.vsekat.space.app.AppManager
 import com.vsekat.space.network.adblock.AdBlockDnsVpnService
 import com.vsekat.space.network.adblock.AdBlockPreferences
+import com.vsekat.space.util.ThemePreference
 import com.vsekat.space.util.toast
 import com.vsekat.space.view.gms.GmsManagerActivity
 import java.io.File
@@ -51,7 +52,7 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         initGms()
 
-        initDarkMode()
+        initThemeMode()
         initAdBlockDns()
 
         initHostSigningFallback()
@@ -230,21 +231,17 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
     }
 
-    private fun initDarkMode() {
-        val darkModePref = findPreference<SwitchPreferenceCompat>("dark_mode") ?: return
+    private fun initThemeMode() {
+        val themePref = findPreference<ListPreference>(ThemePreference.KEY) ?: return
 
-        // Ensure UI reflects persisted preference (in case delegate was changed elsewhere).
+        // Reflect the migrated value (legacy dark_mode -> Dark/Follow system).
         try {
-            val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-            darkModePref.isChecked = sp.getBoolean("dark_mode", false)
+            themePref.value = ThemePreference.resolve(requireContext())
         } catch (_: Exception) {
         }
 
-        darkModePref.setOnPreferenceChangeListener { _, newValue ->
-            val enabled = (newValue == true)
-            AppCompatDelegate.setDefaultNightMode(
-                if (enabled) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
-            )
+        themePref.setOnPreferenceChangeListener { _, newValue ->
+            ThemePreference.apply(newValue as? String ?: ThemePreference.SYSTEM)
             // Apply immediately.
             activity?.recreate()
             true

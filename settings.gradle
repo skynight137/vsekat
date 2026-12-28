@@ -9,12 +9,13 @@ pluginManagement {
         }
     }
     repositories {
+        // See pluginManagement note: JitPack only for legacy
+        // GitHub/Gitee deps; no Aliyun mirrors.
+        // JitPack is required only for legacy GitHub/Gitee-sourced deps
+        // (com.github.Othershe/nukc/Ferfalk/tiann, com.gitee.cbfg5210);
+        // everything else resolves from google()/mavenCentral().
+        // Aliyun mirrors were removed 2026-12-28 (unneeded supply chain).
         maven { url "https://www.jitpack.io" }
-        maven { url 'https://maven.aliyun.com/repository/releases' }
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        maven { url 'https://maven.aliyun.com/repository/central' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -30,11 +31,6 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         maven { url "https://www.jitpack.io" }
-        maven { url 'https://maven.aliyun.com/repository/releases' }
-        maven { url 'https://maven.aliyun.com/repository/google' }
-        maven { url 'https://maven.aliyun.com/repository/central' }
-        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
-        maven { url 'https://maven.aliyun.com/repository/public' }
         google()
         mavenCentral()
     }

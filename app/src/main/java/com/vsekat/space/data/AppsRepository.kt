@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.lifecycle.MutableLiveData
 import java.io.File
 import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.utils.AbiUtils
 import com.vsekat.space.R
 import com.vsekat.space.app.AppManager
@@ -545,6 +546,68 @@ class AppsRepository {
             Log.e(TAG, "Error clearing APK data: ${e.message}")
             resultLiveData.postValue("Clear failed: ${e.message}")
         }
+    }
+
+    /**
+     * Clear only this guest's cache in this space: internal cache,
+     * code_cache, device-encrypted cache/code_cache, and external cache.
+     * Paths come from the engine's BEnvironment (the same layout the
+     * guest sees as cacheDir/codeCacheDir/externalCacheDir). Data,
+     * login, shared_prefs, databases and files are never touched.
+     * The guest is stopped first so it cannot rewrite cache mid-delete.
+     */
+    fun clearApkCache(packageName: String, userID: Int, resultLiveData: MutableLiveData<String>) {
+        try {
+            BlackBoxCore.get().stopPackage(packageName, userID)
+            val cacheDirs = listOf(
+                BEnvironment.getDataCacheDir(packageName, userID),
+                File(BEnvironment.getDataDir(packageName, userID), "code_cache"),
+                File(BEnvironment.getDeDataDir(packageName, userID), "cache"),
+                File(BEnvironment.getDeDataDir(packageName, userID), "code_cache"),
+                BEnvironment.getExternalDataCacheDir(packageName, userID)
+            )
+            var freed = 0L
+            for (dir in cacheDirs) {
+                freed += deleteContents(dir)
+            }
+            resultLiveData.postValue(
+                getString(R.string.clear_cache_success, formatBytes(freed))
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error clearing APK cache: ${e.message}")
+            resultLiveData.postValue(
+                getString(R.string.clear_cache_failed, e.message ?: "unknown")
+            )
+        }
+    }
+
+    /** Delete everything inside [dir] (keeping the dir); return bytes freed. */
+    private fun deleteContents(dir: File): Long {
+        if (!dir.isDirectory) return 0L
+        var freed = 0L
+        dir.listFiles()?.forEach { child ->
+            freed += sizeOf(child)
+            child.deleteRecursively()
+        }
+        return freed
+    }
+
+    private fun sizeOf(file: File): Long {
+        if (file.isFile) return file.length()
+        return file.listFiles()?.sumOf { sizeOf(it) } ?: 0L
+    }
+
+    private fun formatBytes(bytes: Long): String {
+        if (bytes < 1024) return "$bytes B"
+        val units = arrayOf("KB", "MB", "GB")
+        var value = bytes.toDouble()
+        var unit = "B"
+        for (u in units) {
+            value /= 1024
+            unit = u
+            if (value < 1024) break
+        }
+        return String.format(java.util.Locale.US, "%.1f %s", value, unit)
     }
 
     

@@ -415,6 +415,10 @@ class AppsFragment : Fragment() {
                                         }
                                     }
 
+                                    R.id.app_clear_cache -> {
+                                        clearCacheApk(data)
+                                    }
+
                                     R.id.app_clear -> {
                                         clearApk(data)
                                     }
@@ -756,6 +760,27 @@ class AppsFragment : Fragment() {
     }
 
     
+    private fun clearCacheApk(info: AppInfo) {
+        try {
+            MaterialDialog(requireContext()).show {
+                title(R.string.app_clear_cache)
+                message(text = getString(R.string.app_clear_cache_hint,info.name))
+                positiveButton(R.string.done) {
+                    try {
+                        showLoading()
+                        viewModel.clearApkCache(info.packageName, userID)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error clearing app cache: ${e.message}")
+                        hideLoading()
+                    }
+                }
+                negativeButton(R.string.cancel)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing clear cache dialog: ${e.message}")
+        }
+    }
+
     private fun clearApk(info: AppInfo) {
         try {
             MaterialDialog(requireContext()).show {
