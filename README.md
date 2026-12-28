@@ -28,6 +28,13 @@ for upstream attribution and history.
 - Freeze / auto-freeze
 - Device spoofing: custom device model, manufacturer, and Android ID
 - Fake location
+- Host UI: Material 3 (Views, existing material library — no Compose
+  rewrite, no extra UI libraries), Angkasa palette (deep-space navy /
+  violet / cyan), vector icons only
+- Settings: search on top (filters title+summary, matching categories
+  auto-expand, clearing restores), collapsible categories
+  (General / Appearance & updates / Compatibility / Support / About,
+  expand state remembered, General open by default), full-width rows
 - Theme: Follow system (default), Light, or Dark
   (Settings → Theme; legacy dark-mode switch migrates:
   on → Dark, off/absent → Follow system)
@@ -123,7 +130,6 @@ install over each other; local fallback is 0.1.0 / 100.
   FloatingView). Remaining low-rate/legacy dependencies from
   Maven Central (hardening list):
   - `com.tbuonomo:dotsindicator:4.2`
-  - `com.afollestad.material-dialogs:*:3.3.0` (unmaintained line)
   - `com.moandjiezana.toml:toml4j:0.7.2` (Bcore)
   - `org.osmdroid:osmdroid-android:6.1.11`
   - Old AndroidX in Bcore/app (appcompat 1.2.0, material 1.3.0,

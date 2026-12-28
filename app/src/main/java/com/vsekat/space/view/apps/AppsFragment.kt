@@ -11,7 +11,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.appcompat.widget.PopupMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
@@ -22,7 +22,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.vsekat.space.widget.rv.RVAdapter
-import com.afollestad.materialdialogs.MaterialDialog
+import com.vsekat.space.util.M3Dialog
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.env.SamsungHealthCompat
 import com.vsekat.space.R
@@ -461,11 +461,11 @@ class AppsFragment : Fragment() {
     }
 
     private fun showExportOptions(info: AppInfo) {
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.app_export_title, info.name))
             .setItems(arrayOf(getString(R.string.app_export_only), getString(R.string.app_export_with_data))) { _, choice ->
                 val withData = choice == 1
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.app_export)
                     .setMessage(if (withData) R.string.app_export_data_message else R.string.app_export_only_message)
                     .setPositiveButton(R.string.app_export_choose_location) { _, _ ->
@@ -506,7 +506,7 @@ class AppsFragment : Fragment() {
 
     fun showRestorePackagePicker() {
         try {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.restore_from_package)
                 .setMessage(R.string.restore_package_warning)
                 .setPositiveButton(R.string.restore_choose_package) { _, _ ->
@@ -567,7 +567,7 @@ class AppsFragment : Fragment() {
                 }
                 requireContext().toast(message)
             } else {
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.restore_failed_title)
                     .setMessage(failure ?: getString(R.string.restore_unknown_error))
                     .setPositiveButton(R.string.done, null)
@@ -602,7 +602,7 @@ class AppsFragment : Fragment() {
             if (failure == null) {
                 requireContext().toast(getString(R.string.app_export_success))
             } else {
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.app_export_failed_title)
                     .setMessage(getString(R.string.app_export_failed_message, failure))
                     .setPositiveButton(android.R.string.ok, null)
@@ -620,7 +620,7 @@ class AppsFragment : Fragment() {
                 return
             }
 
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.shealth_login_fallback_dialog_title)
                     .setMessage(R.string.shealth_login_fallback_dialog_message)
                     .setPositiveButton(R.string.enable) { _, _ ->
@@ -719,7 +719,7 @@ class AppsFragment : Fragment() {
 
     private fun unInstallApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
+            M3Dialog(requireContext()).show {
                 title(R.string.uninstall_app)
                 message(text = getString(R.string.uninstall_app_hint, info.name))
                 positiveButton(R.string.done) {
@@ -741,7 +741,7 @@ class AppsFragment : Fragment() {
     
     private fun stopApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
+            M3Dialog(requireContext()).show {
                 title(R.string.app_stop)
                 message(text = getString(R.string.app_stop_hint,info.name))
                 positiveButton(R.string.done) {
@@ -762,7 +762,7 @@ class AppsFragment : Fragment() {
     
     private fun clearCacheApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
+            M3Dialog(requireContext()).show {
                 title(R.string.app_clear_cache)
                 message(text = getString(R.string.app_clear_cache_hint,info.name))
                 positiveButton(R.string.done) {
@@ -783,7 +783,7 @@ class AppsFragment : Fragment() {
 
     private fun clearApk(info: AppInfo) {
         try {
-            MaterialDialog(requireContext()).show {
+            M3Dialog(requireContext()).show {
                 title(R.string.app_clear)
                 message(text = getString(R.string.app_clear_hint,info.name))
                 positiveButton(R.string.done) {
@@ -804,7 +804,7 @@ class AppsFragment : Fragment() {
 
     private fun showFreezeOptions(info: AppInfo) {
         try {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.app_freeze_options)
                     .setMessage(getString(R.string.app_freeze_options_hint, info.name))
                     .setPositiveButton("Yes") { _, _ ->

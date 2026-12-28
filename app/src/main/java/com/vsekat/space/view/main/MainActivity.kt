@@ -14,12 +14,11 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.animation.LinearInterpolator
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
-import com.afollestad.materialdialogs.MaterialDialog
-import com.afollestad.materialdialogs.input.input
+import com.vsekat.space.util.M3Dialog
 import top.niunaijun.blackbox.BlackBoxCore
 import com.vsekat.space.R
 import com.vsekat.space.app.AppFreezeManager
@@ -221,7 +220,7 @@ class MainActivity : LoadingActivity() {
 
     private fun showStoragePermissionDialog() {
         try {
-            MaterialDialog(this).show {
+            M3Dialog(this).show {
                 title(text = "Storage Permission Required")
                 message(
                         text =
@@ -289,7 +288,7 @@ class MainActivity : LoadingActivity() {
 
     private fun showErrorDialog(message: String) {
         try {
-            MaterialDialog(this).show {
+            M3Dialog(this).show {
                 title(text = "Error")
                 message(text = message)
                 positiveButton(text = "OK") { finish() }
@@ -306,7 +305,7 @@ class MainActivity : LoadingActivity() {
             
             viewBinding.toolbarLayout.toolbar.getChildAt(1)?.setOnClickListener {
                 try {
-                    MaterialDialog(this).show {
+                    M3Dialog(this).show {
                         title(res = R.string.userRemark)
                         input(
                                 hintRes = R.string.userRemark,
@@ -391,7 +390,7 @@ class MainActivity : LoadingActivity() {
     }
 
     fun showAddAppOptions(userId: Int) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.add_app)
                 .setItems(
                         arrayOf(
@@ -447,7 +446,7 @@ class MainActivity : LoadingActivity() {
                         updateFreezeFabState()
                         toast(R.string.auto_freeze_master_disabled)
                     } else {
-                        AlertDialog.Builder(this)
+                        MaterialAlertDialogBuilder(this)
                                 .setTitle(R.string.auto_freeze_toggle_title)
                                 .setMessage(R.string.auto_freeze_toggle_message)
                                 .setPositiveButton(R.string.enable) { _, _ ->

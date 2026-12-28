@@ -2,7 +2,7 @@ package com.vsekat.space.view.gallery
 
 import android.content.Context
 import android.util.Log
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.vsekat.space.R
 import com.vsekat.space.app.AppManager
 import top.niunaijun.blackbox.BlackBoxCore
@@ -24,7 +24,7 @@ object BlackBoxGalleryUserPicker {
             return false
         }
         val labels = users.map { labelForUser(it) }.toTypedArray()
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context)
             .setTitle(R.string.blackbox_gallery_choose_user)
             .setItems(labels) { _, which ->
                 users.getOrNull(which)?.let { onSelected(it.id) }

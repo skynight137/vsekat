@@ -8,7 +8,7 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Bundle
 import android.widget.MediaController
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.lifecycle.lifecycleScope
 import com.vsekat.space.R
 import com.vsekat.space.databinding.ActivityBlackboxGalleryPreviewBinding
@@ -121,7 +121,7 @@ class BlackBoxGalleryPreviewActivity : LoadingActivity() {
             return
         }
 
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setTitle(R.string.blackbox_gallery_share_to_app)
             .setItems(targets.map { resolveLabel(it) }.toTypedArray()) { _, which ->
                 startShareTarget(shareIntent, targets[which])

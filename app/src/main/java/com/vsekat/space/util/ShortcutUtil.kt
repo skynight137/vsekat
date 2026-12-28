@@ -6,8 +6,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toBitmap
-import com.afollestad.materialdialogs.MaterialDialog
-import com.afollestad.materialdialogs.input.input
+import com.vsekat.space.util.M3Dialog
 import com.vsekat.space.R
 import com.vsekat.space.app.App
 import com.vsekat.space.app.AppManager
@@ -28,7 +27,7 @@ object ShortcutUtil {
                 .setAction(Intent.ACTION_MAIN)
                 .putExtra("pkg", info.packageName)
                 .putExtra("userId", userID)
-            MaterialDialog(context).show {
+            M3Dialog(context).show {
                 title(res = R.string.app_shortcut)
                 input(
                     hintRes = R.string.shortcut_name,
@@ -60,7 +59,7 @@ object ShortcutUtil {
             return
         }
 
-        MaterialDialog(context).show {
+        M3Dialog(context).show {
             title(R.string.try_add_shortcut)
             message(R.string.add_shortcut_fail_msg)
             positiveButton(R.string.done)

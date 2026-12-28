@@ -7,7 +7,7 @@ import android.widget.Switch
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.vsekat.space.widget.rv.RVAdapter
-import com.afollestad.materialdialogs.MaterialDialog
+import com.vsekat.space.util.M3Dialog
 import com.vsekat.space.R
 import com.vsekat.space.bean.GmsBean
 import com.vsekat.space.databinding.ActivityGmsBinding
@@ -66,7 +66,7 @@ class GmsManagerActivity : LoadingActivity() {
             if (result.success) {
                 toast(result.msg)
             } else {
-                MaterialDialog(this).show {
+                M3Dialog(this).show {
                     title(R.string.gms_manager)
                     message(text = result.msg)
                     positiveButton(R.string.done)
@@ -94,7 +94,7 @@ class GmsManagerActivity : LoadingActivity() {
     }
 
     private fun installGms(userID: Int, checkbox: Switch){
-        MaterialDialog(this).show {
+        M3Dialog(this).show {
             title(R.string.enable_gms)
             message(text = getString(R.string.enable_gms_hint) + "\n\n" + getString(R.string.enable_gms_warning))
             positiveButton(R.string.done){
@@ -108,7 +108,7 @@ class GmsManagerActivity : LoadingActivity() {
     }
 
     private fun uninstallGms(userID: Int, checkbox: Switch){
-        MaterialDialog(this).show {
+        M3Dialog(this).show {
             title(R.string.disable_gms)
             message(R.string.disable_gms_hint)
             positiveButton(R.string.done){
@@ -122,7 +122,7 @@ class GmsManagerActivity : LoadingActivity() {
     }
 
     private fun wipeGms(userID: Int) {
-        MaterialDialog(this).show {
+        M3Dialog(this).show {
             title(R.string.wipe_gms)
             message(R.string.wipe_gms_hint)
             positiveButton(R.string.done) {

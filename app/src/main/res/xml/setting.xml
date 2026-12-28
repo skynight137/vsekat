@@ -2,35 +2,41 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
 
-
-
-    <PreferenceCategory app:title="@string/other">
+    <PreferenceCategory
+            android:key="cat_general"
+            app:title="@string/settings_cat_general">
 
         <Preference
                 android:key="gms_manager"
+                android:icon="@drawable/ic_set_general"
                 android:title="@string/gms_manager"
                 android:summary="@string/jump_gms"/>
 
-
-
         <SwitchPreferenceCompat
                 app:key="root_hide"
+                app:icon="@drawable/ic_set_shield"
                 app:title="@string/hide_root" />
 
         <SwitchPreferenceCompat
                 app:key="daemon_enable"
+                app:icon="@drawable/ic_set_general"
                 app:title="@string/daemon_enable"
                 app:summary="@string/daemon_enable_summary" />
 
-
-
         <SwitchPreferenceCompat
                 app:key="disable_flag_secure"
+                app:icon="@drawable/ic_set_shield"
                 app:title="@string/disable_flag_secure"
                 app:summary="@string/disable_flag_secure_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            android:key="cat_appearance"
+            app:title="@string/settings_cat_appearance">
 
         <ListPreference
                 app:key="theme_mode"
+                app:icon="@drawable/ic_set_theme"
                 app:title="@string/theme_mode"
                 app:summary="%s"
                 app:entries="@array/theme_mode_entries"
@@ -39,12 +45,14 @@
 
         <SwitchPreferenceCompat
                 app:key="auto_update"
+                app:icon="@drawable/ic_set_update"
                 app:title="@string/auto_update"
                 app:summary="@string/auto_update_summary"
                 app:defaultValue="true" />
 
         <ListPreference
                 app:key="update_channel"
+                app:icon="@drawable/ic_set_update"
                 app:title="@string/update_channel"
                 app:summary="%s"
                 app:entries="@array/update_channel_entries"
@@ -53,70 +61,85 @@
 
         <Preference
                 android:key="check_update"
+                android:icon="@drawable/ic_set_update"
                 android:title="@string/check_update"
                 android:summary="@string/check_update_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            android:key="cat_compat"
+            app:title="@string/settings_cat_compat">
 
         <SwitchPreferenceCompat
                 app:key="host_signing_fallback"
+                app:icon="@drawable/ic_set_shield"
                 app:title="@string/host_signing_fallback_title"
                 app:summary="@string/host_signing_fallback_summary"
                 app:defaultValue="false" />
 
         <SwitchPreferenceCompat
                 app:key="freeze_app_instantly"
+                app:icon="@drawable/ic_set_general"
                 app:title="@string/freeze_app_instantly_title"
                 app:summary="@string/freeze_app_instantly_summary"
                 app:defaultValue="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            android:key="cat_support"
+            app:title="@string/settings_cat_support">
 
         <Preference
                 android:key="send_logs"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/send_logs_title"
                 android:summary="@string/send_logs_summary" />
-
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="@string/about_title">
+    <PreferenceCategory
+            android:key="cat_about"
+            app:title="@string/about_title">
 
         <Preference
                 android:key="about_owner"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_owner_title"
                 android:summary="@string/about_owner_summary" />
-
         <Preference
                 android:key="about_newblackbox"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_newblackbox_title"
                 android:summary="@string/about_newblackbox_summary" />
-
         <Preference
                 android:key="about_virtualapp"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_virtualapp_title"
                 android:summary="@string/about_virtualapp_summary" />
-
         <Preference
                 android:key="about_blackreflection"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_blackreflection_title"
                 android:summary="@string/about_blackreflection_summary" />
-
         <Preference
                 android:key="about_virtualapk"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_virtualapk_title"
                 android:summary="@string/about_virtualapk_summary" />
-
         <Preference
                 android:key="about_xdl"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_xdl_title"
                 android:summary="@string/about_xdl_summary" />
-
         <Preference
                 android:key="about_dobby"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_dobby_title"
                 android:summary="@string/about_dobby_summary" />
-
         <Preference
                 android:key="about_ai_note"
+                android:icon="@drawable/ic_set_info"
                 android:title="@string/about_ai_note_title"
                 android:summary="@string/about_ai_note_summary" />
-
     </PreferenceCategory>
 
 </PreferenceScreen>

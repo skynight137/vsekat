@@ -5,10 +5,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Build
 import androidx.core.content.FileProvider
-import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceManager
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import top.niunaijun.blackbox.BlackBoxCore
@@ -30,6 +31,86 @@ import java.util.Date
 import java.util.Locale
 
 class SettingFragment : PreferenceFragmentCompat() {
+
+    // Collapsible categories: remembered expand state, closed by default
+    // except General. Search forces matching categories open and restores
+    // the remembered state when cleared.
+    private val expandedState = mutableMapOf<String, Boolean>()
+    private var searching = false
+
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        listView.setPadding(0, 0, 0, 24)
+        listView.clipToPadding = false
+        setDividerHeight(0)
+        initCollapsibleCategories()
+    }
+
+    private fun categories(): List<PreferenceCategory> {
+        val screen = preferenceScreen ?: return emptyList()
+        return (0 until screen.preferenceCount)
+                .map { screen.getPreference(it) }
+                .filterIsInstance<PreferenceCategory>()
+    }
+
+    private fun initCollapsibleCategories() {
+        val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
+        for (cat in categories()) {
+            val key = cat.key ?: continue
+            val expanded = sp.getBoolean("settings_expanded_$key", key == "cat_general")
+            expandedState[key] = expanded
+            applyCategoryVisibility(cat, expanded)
+            cat.setOnPreferenceClickListener {
+                if (searching) return@setOnPreferenceClickListener true
+                val now = !(expandedState[key] ?: false)
+                expandedState[key] = now
+                sp.edit().putBoolean("settings_expanded_$key", now).apply()
+                applyCategoryVisibility(cat, now)
+                true
+            }
+        }
+    }
+
+    private fun applyCategoryVisibility(cat: PreferenceCategory, expanded: Boolean) {
+        for (i in 0 until cat.preferenceCount) {
+            cat.getPreference(i).isVisible = expanded
+        }
+        val base = cat.title?.toString()?.removeSuffix("  ▾")?.removeSuffix("  ▸")
+        cat.title = base + if (expanded) "  ▾" else "  ▸"
+    }
+
+    /** Returns number of matching settings; blank query restores state. */
+    fun filterSettings(query: String): Int {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) {
+            searching = false
+            for (cat in categories()) {
+                cat.isVisible = true
+                applyCategoryVisibility(cat, expandedState[cat.key] ?: false)
+            }
+            return -1
+        }
+        searching = true
+        var matches = 0
+        for (cat in categories()) {
+            var catMatches = 0
+            for (i in 0 until cat.preferenceCount) {
+                val pref = cat.getPreference(i)
+                val hit = (pref.title?.toString()?.lowercase()?.contains(q) == true) ||
+                        (pref.summary?.toString()?.lowercase()?.contains(q) == true)
+                pref.isVisible = hit
+                if (hit) catMatches++
+            }
+            cat.isVisible = catMatches > 0
+            if (catMatches > 0) {
+                val base = cat.title?.toString()?.removeSuffix("  ▾")?.removeSuffix("  ▸")
+                cat.title = base + "  ▾"
+            }
+            matches += catMatches
+        }
+        return matches
+    }
+
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.setting, rootKey)
@@ -89,7 +170,7 @@ class SettingFragment : PreferenceFragmentCompat() {
                 return@setOnPreferenceChangeListener true
             }
 
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.host_signing_fallback_dialog_title)
                 .setMessage(R.string.host_signing_fallback_dialog_message)
                 .setPositiveButton(R.string.enable) { _, _ ->
@@ -132,7 +213,7 @@ class SettingFragment : PreferenceFragmentCompat() {
                 return@setOnPreferenceChangeListener true
             }
 
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.freeze_app_instantly_dialog_title)
                     .setMessage(R.string.freeze_app_instantly_dialog_message)
                     .setPositiveButton(R.string.enable) { _, _ ->

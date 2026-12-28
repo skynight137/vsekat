@@ -1,33 +1,72 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    
-    <style name="Theme.BlackBox" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        
+
+    <style name="Theme.BlackBox" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
-        <item name="colorPrimaryVariant">@color/primary_dark</item>
         <item name="colorOnPrimary">@color/white</item>
-        
-        <item name="colorSecondary">@color/primary_light</item>
-        <item name="colorSecondaryVariant">@color/primary</item>
+        <item name="colorPrimaryContainer">@color/surface_variant</item>
+        <item name="colorOnPrimaryContainer">@color/on_surface</item>
+        <item name="colorSecondary">@color/accent</item>
         <item name="colorOnSecondary">@color/white</item>
-        <item name="android:colorBackground">@color/background</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/on_surface</item>
-        
-        <item name="android:statusBarColor" tools:targetApi="l">?attr/colorPrimaryVariant</item>
-        <item name="android:navigationBarColor" tools:targetApi="o_mr1">@color/background</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/secondary_text</item>
+        <item name="android:colorBackground">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
-        
-
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor" tools:targetApi="o_mr1">@color/background</item>
         <item name="actionMenuTextColor">@color/on_surface</item>
+        <item name="preferenceTheme">@style/PreferenceTheme.VSekat</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.VSekat.Dialog</item>
+        <item name="shapeAppearanceSmallComponent">@style/Shape.VSekat.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/Shape.VSekat.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/Shape.VSekat.Large</item>
+    </style>
+
+    <style name="Shape.VSekat.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerSize">12dp</item>
+    </style>
+    <style name="Shape.VSekat.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerSize">16dp</item>
+    </style>
+    <style name="Shape.VSekat.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="ThemeOverlay.VSekat.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+    </style>
+
+    <!-- Full-width settings rows: no reserved icon gutter, tight padding -->
+    <style name="PreferenceTheme.VSekat" parent="PreferenceThemeOverlay.v14.Material">
+        <item name="preferenceCategoryStyle">@style/PreferenceCategory.VSekat</item>
+        <item name="preferenceStyle">@style/Preference.VSekat</item>
+        <item name="switchPreferenceCompatStyle">@style/SwitchPreference.VSekat</item>
+    </style>
+    <style name="PreferenceCategory.VSekat" parent="Preference.Category">
+        <item name="android:layout">@layout/preference_category_vsekat</item>
+        <item name="android:titleTextAppearance">@style/TextAppearance.VSekat.Category</item>
+    </style>
+    <style name="Preference.VSekat" parent="Preference">
+        <item name="android:layout">@layout/preference_vsekat</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="SwitchPreference.VSekat" parent="Preference.SwitchPreferenceCompat">
+        <item name="android:layout">@layout/preference_vsekat</item>
+        <item name="iconSpaceReserved">false</item>
+    </style>
+    <style name="TextAppearance.VSekat.Category" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
     <style name="ToolBarColorStyle" parent="ThemeOverlay.AppCompat.ActionBar">
-        <item name="actionMenuTextColor">@color/white</item>
-        <item name="colorControlNormal">@color/white</item>
+        <item name="actionMenuTextColor">@color/on_surface</item>
+        <item name="colorControlNormal">@color/on_surface</item>
     </style>
 
     <style name="WelcomeTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="android:windowBackground">@drawable/splash</item>
     </style>
-
 </resources>
