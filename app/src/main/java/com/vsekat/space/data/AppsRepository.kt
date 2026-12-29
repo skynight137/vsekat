@@ -108,11 +108,15 @@ class AppsRepository {
 
                         val file = File(installedApplication.sourceDir)
 
-                        val isSystemApp =
-                                (installedApplication.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                        if (isSystemApp &&
+                        val isSystemApp = AppClassification.isSystemApp(
+                                installedApplication.flags,
+                                installedApplication.sourceDir
+                        )
+                        if (!AppClassification.shouldShowInPicker(
+                                        isSystemApp,
                                         BlackBoxCore.getPackageManager()
-                                                .getLaunchIntentForPackage(packageName) == null) {
+                                                .getLaunchIntentForPackage(packageName) != null
+                                )) {
                             // System apps without a launcher are not
                             // clonable guests; updated system apps with
                             // a launcher (e.g. Chrome) must show under

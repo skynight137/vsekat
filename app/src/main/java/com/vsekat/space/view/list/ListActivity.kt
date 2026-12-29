@@ -12,6 +12,7 @@ import com.vsekat.space.widget.rv.RVAdapter
 import com.vsekat.space.widget.SearchView
 import com.vsekat.space.R
 import com.vsekat.space.bean.InstalledAppBean
+import com.vsekat.space.data.AppClassification
 import com.vsekat.space.databinding.ActivityListBinding
 import com.vsekat.space.util.InjectionUtil
 import com.vsekat.space.util.inflate
@@ -29,8 +30,7 @@ class ListActivity : BaseActivity() {
 
     private var query: String = ""
 
-    // 0 = All, 1 = User, 2 = System
-    private var appFilter: Int = 0
+    private var appFilter: Int = AppClassification.FILTER_ALL
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,9 +72,9 @@ class ListActivity : BaseActivity() {
     private fun initFilterChips() {
         viewBinding.filterChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
             appFilter = when (checkedIds.firstOrNull()) {
-                R.id.filterUser -> 1
-                R.id.filterSystem -> 2
-                else -> 0
+                R.id.filterUser -> AppClassification.FILTER_USER
+                R.id.filterSystem -> AppClassification.FILTER_SYSTEM
+                else -> AppClassification.FILTER_ALL
             }
             filterApp(query)
         }
@@ -116,11 +116,7 @@ class ListActivity : BaseActivity() {
                 this.appList.filter {
                     (it.name.contains(newText, true) or
                             it.packageName.contains(newText, true)) &&
-                            when (appFilter) {
-                                1 -> !it.isSystemApp
-                                2 -> it.isSystemApp
-                                else -> true
-                            }
+                            AppClassification.matchesFilter(appFilter, it.isSystemApp)
                 }
         mAdapter.setItems(newList)
     }
