@@ -135,6 +135,42 @@ public class UserDeletionJournalTest {
     }
 
     @Test
+    public void cancelClearsStaleMainUserTombstoneDurably() throws Exception {
+        MemoryStore store = new MemoryStore();
+        UserDeletionJournal journal = new UserDeletionJournal(store);
+        journal.load();
+        journal.begin(0);
+        journal.begin(5);
+
+        journal.cancel(0);
+
+        assertFalse(journal.contains(0));
+        assertTrue(journal.contains(5));
+        UserDeletionJournal reloaded = new UserDeletionJournal(store);
+        reloaded.load();
+        assertFalse(reloaded.contains(0));
+        assertTrue(reloaded.contains(5));
+    }
+
+    @Test
+    public void cancelOfUnpersistedOrAbsentIdIsHarmless() throws Exception {
+        MemoryStore store = new MemoryStore();
+        UserDeletionJournal journal = new UserDeletionJournal(store);
+        journal.load();
+        store.failNextWrite = true;
+        try {
+            journal.begin(0);
+            fail("Expected the tombstone write to fail");
+        } catch (IOException expected) {
+            assertTrue(journal.contains(0));
+        }
+        journal.cancel(0);
+        assertFalse(journal.contains(0));
+        journal.cancel(0);
+        assertFalse(journal.contains(0));
+    }
+
+    @Test
     public void beginRejectsNegativeIds() throws Exception {
         UserDeletionJournal journal = new UserDeletionJournal(new MemoryStore());
         journal.load();

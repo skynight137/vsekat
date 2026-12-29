@@ -28,6 +28,8 @@ import top.niunaijun.blackbox.utils.BzFileUtils;
 
 public class BUserManagerService extends IBUserManagerService.Stub implements ISystemService {
     private static final String TAG = "BUserManagerService";
+    /** The main space. It must never enter pending deletion. */
+    public static final int MAIN_USER_ID = 0;
     private static BUserManagerService sService = new BUserManagerService();
     public final HashMap<Integer, BUserInfo> mUsers = new HashMap<>();
     public final Object mUserLock = new Object();
@@ -80,6 +82,21 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         synchronized (mUserLock) {
             requireUserInfoLoaded();
             requireDeletionJournalLoaded();
+            if (userId == MAIN_USER_ID && mDeletionJournal.contains(userId)) {
+                // Trapped install: a stale tombstone for the main
+                // space (auto-cleanup once deleted an empty user 0
+                // and the deletion failed midway). The main space
+                // stays alive; drop the tombstone instead of
+                // blocking every install forever.
+                try {
+                    mDeletionJournal.cancel(userId);
+                    mDeletingUsers.remove(userId);
+                    Log.w(TAG, "Cleared stale pending-deletion journal for main user 0");
+                } catch (IOException error) {
+                    throw new IllegalStateException(
+                            "Could not clear stale deletion journal for main user", error);
+                }
+            }
             if (mDeletingUsers.contains(userId) || mDeletionJournal.contains(userId)) {
                 throw new IllegalStateException("User is pending deletion: " + userId);
             }
@@ -126,6 +143,9 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
     public void deleteUser(int userId) throws RemoteException {
         if (userId < 0) {
             throw new IllegalArgumentException("A real user ID must be non-negative: " + userId);
+        }
+        if (userId == MAIN_USER_ID) {
+            throw new IllegalStateException("The main space (user 0) cannot be deleted");
         }
         synchronized (mUserLock) {
             requireUserInfoLoaded();
@@ -193,6 +213,14 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
         for (int userId : pendingUserIds) {
             try {
+                if (userId == MAIN_USER_ID) {
+                    // Never replay a deletion of the main space:
+                    // clear the stale tombstone so installs work
+                    // again without wiping app data.
+                    mDeletionJournal.cancel(userId);
+                    Log.w(TAG, "Cleared stale pending-deletion journal for main user 0");
+                    continue;
+                }
                 deleteUser(userId);
             } catch (Exception error) {
                 Log.e(TAG, "User deletion recovery remains pending for user " + userId, error);

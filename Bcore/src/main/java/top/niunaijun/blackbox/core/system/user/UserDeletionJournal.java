@@ -172,6 +172,26 @@ public final class UserDeletionJournal {
         mDurableUserIds.addAll(next);
     }
 
+    /**
+     * Drops a tombstone without deleting the user. Recovery path
+     * for a stale entry naming a user that must stay alive (the
+     * main space, user 0): the durable record is rewritten
+     * without it, so the user is usable again after restart too.
+     */
+    public synchronized void cancel(int userId) throws IOException {
+        requireValidId(userId);
+        requireLoaded();
+        mUnpersistedUserIds.remove(userId);
+        if (!mDurableUserIds.contains(userId)) {
+            return;
+        }
+        Set<Integer> next = new LinkedHashSet<>(mDurableUserIds);
+        next.remove(userId);
+        mStore.write(encode(next));
+        mDurableUserIds.clear();
+        mDurableUserIds.addAll(next);
+    }
+
     private static byte[] encode(Set<Integer> userIds) throws IOException {
         if (userIds.size() > MAX_PENDING_USERS) {
             throw new IOException("Too many pending user deletions: " + userIds.size());

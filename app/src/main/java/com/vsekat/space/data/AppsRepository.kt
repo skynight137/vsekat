@@ -622,7 +622,10 @@ class AppsRepository {
 
             val id = userList.last().id
 
-            if (blackBoxCore.getInstalledApplications(0, id).isEmpty()) {
+            // Never auto-delete the main space (user 0), even
+            // when it is empty: that once journaled user 0 as
+            // pending deletion and blocked every install.
+            if (id != 0 && blackBoxCore.getInstalledApplications(0, id).isEmpty()) {
                 blackBoxCore.deleteUser(id)
                 AppManager.mRemarkSharedPreferences.edit().apply {
                     remove("Remark$id")
