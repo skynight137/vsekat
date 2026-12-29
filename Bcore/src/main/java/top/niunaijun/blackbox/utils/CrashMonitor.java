@@ -206,10 +206,10 @@ public class CrashMonitor {
             sIsMonitoring = true;
             
             
-            startPeriodicHealthChecks();
-            
-            
-            startCrashPatternAnalysis();
+            // No periodic main-handler work in guest processes: the
+            // health check only logged, every 30s/60s, in every guest
+            // (browser first-launch jank, live log). Crash handling
+            // itself stays installed.
             
             Slog.d(TAG, "Crash monitoring started");
             

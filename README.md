@@ -105,7 +105,10 @@ for upstream attribution and history.
   long-press again for bulk Clear Cache / Clear Data / Stop /
   Uninstall (with confirmation, a per-app result list, and a
   per-app timeout so one wedged guest cannot leave the loading
-  spinner up forever)
+  spinner up forever), plus Select all / Deselect all. App lists
+  are cached per space and refresh incrementally — returning home
+  reuses icons/labels unless the installed set changed, and
+  duplicate scans never run in parallel
 - **Update check (not auto-install):** VSekat checks when the
   app opens (throttled to once an hour) and shows one
   notification per new version; tapping it opens a dialog with

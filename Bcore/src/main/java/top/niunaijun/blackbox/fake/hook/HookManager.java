@@ -278,16 +278,18 @@ public class HookManager {
     }
 
     void injectAll() {
+        int injected = 0;
         for (IInjectHook value : mInjectors.values()) {
             try {
-                Slog.d(TAG, "hook: " + value);
                 value.injectHook();
+                injected++;
             } catch (Exception e) {
                 Slog.d(TAG, "hook error: " + value);
                 
                 handleHookError(value, e);
             }
         }
+        Slog.d(TAG, "hooks injected: " + injected + "/" + mInjectors.size());
     }
 
     

@@ -96,6 +96,7 @@
     <string name="bulk_select_hint">Tap apps to select. Long-press for bulk actions.</string>
     <string name="bulk_actions">Bulk actions (%1$d selected)</string>
     <string name="bulk_select_all">Select all</string>
+    <string name="bulk_deselect_all">Deselect all</string>
     <string name="bulk_done">Done</string>
     <string name="bulk_confirm">%1$s for %2$d apps?\n\n%3$s</string>
     <string name="bulk_result">Bulk result</string>

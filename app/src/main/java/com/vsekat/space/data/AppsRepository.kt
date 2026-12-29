@@ -21,6 +21,21 @@ import com.vsekat.space.util.getString
 
 class AppsRepository {
     val TAG: String = "AppsRepository"
+
+    companion object {
+        // Shared across fragment instances: returning to home used to
+        // rescan every space (icon+label reload per app, host-version
+        // sync, binder list) several times in parallel. Cache the
+        // built list per space keyed by package+sourceDir+sort order;
+        // a refresh then costs one binder list call and reuses
+        // icons/labels unless something actually changed.
+        private val vmCache = mutableMapOf<Int, Pair<String, List<AppInfo>>>()
+        private val vmInFlight = mutableSetOf<Int>()
+        private val previewCache = mutableMapOf<String, AppInfo>()
+        private var previewInFlight = false
+        private val lastHostSyncMs = mutableMapOf<Int, Long>()
+        private const val HOST_SYNC_THROTTLE_MS = 5 * 60 * 1000L
+    }
     private var mInstalledList = mutableListOf<AppInfo>()
     private val pickerDiagnosticPackages = setOf(
             "org.cromite.cromite",
@@ -86,6 +101,10 @@ class AppsRepository {
     }
 
     fun previewInstallList() {
+        synchronized(previewCache) {
+            if (previewInFlight) return
+            previewInFlight = true
+        }
         try {
             synchronized(mInstalledList) {
                 // QUERY_ALL_PACKAGES (manifest) lifts Android 11+
@@ -154,17 +173,24 @@ class AppsRepository {
 
                         val isXpModule = false
 
-                        val info =
-                                AppInfo(
+                        // Reuse label/icon/ABI result while the APK
+                        // file is unchanged; Add App reopening must
+                        // not re-decode every icon on the device.
+                        val cacheKey = packageName + "|" + installedApplication.sourceDir +
+                                "|" + file.length() + "|" + file.lastModified()
+                        val info = synchronized(previewCache) { previewCache[cacheKey] }
+                                ?: AppInfo(
                                         safeLoadAppLabel(installedApplication),
                                         safeLoadAppIcon(
                                                 installedApplication
-                                        ), 
+                                        ),
                                         installedApplication.packageName,
                                         installedApplication.sourceDir,
                                         isXpModule,
                                         isSystemApp = isSystemApp
-                                )
+                                ).also {
+                                    synchronized(previewCache) { previewCache[cacheKey] = it }
+                                }
                         installedList.add(info)
                         if (diagnose) {
                             Log.i(TAG, "Installed-app picker included $packageName")
@@ -195,6 +221,8 @@ class AppsRepository {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in previewInstallList: ${e.message}")
+        } finally {
+            synchronized(previewCache) { previewInFlight = false }
         }
     }
 
@@ -230,6 +258,14 @@ class AppsRepository {
     }
 
     fun getVmInstallList(userId: Int, appsLiveData: MutableLiveData<List<AppInfo>>) {
+        synchronized(vmCache) {
+            if (!vmInFlight.add(userId)) {
+                // Duplicate refresh for the same space while a scan is
+                // running: serve the cache, never scan twice in parallel.
+                vmCache[userId]?.let { appsLiveData.postValue(it.second) }
+                return
+            }
+        }
         try {
             
             if (MemoryManager.isMemoryCritical()) {
@@ -244,7 +280,14 @@ class AppsRepository {
 
             // Clone follows the host original: sync guests whose host
             // app was updated outside VSekat before listing them.
-            HostVersionSync.syncOutdatedGuests(userId)
+            // Throttled: this walks every guest with binder calls and
+            // ran on every list refresh.
+            val nowMs = System.currentTimeMillis()
+            val lastSync = synchronized(vmCache) { lastHostSyncMs[userId] ?: 0L }
+            if (nowMs - lastSync >= HOST_SYNC_THROTTLE_MS) {
+                synchronized(vmCache) { lastHostSyncMs[userId] = nowMs }
+                HostVersionSync.syncOutdatedGuests(userId)
+            }
 
             val users = blackBoxCore.users
             Log.d(TAG, "getVmInstallList: userId=$userId, total users=${users.size}")
@@ -300,6 +343,17 @@ class AppsRepository {
                 Log.d(TAG, "First app: ${applicationList.first().packageName}")
             } else {
                 Log.w(TAG, "getVmInstallList: No applications found for userId=$userId")
+            }
+
+            val signature = applicationList.joinToString(",") {
+                it.packageName + "|" + (it.sourceDir ?: "")
+            } + "#" + (sortListData ?: "")
+            synchronized(vmCache) {
+                val cached = vmCache[userId]
+                if (cached != null && cached.first == signature) {
+                    appsLiveData.postValue(cached.second)
+                    return
+                }
             }
 
             val appInfoList = mutableListOf<AppInfo>()
@@ -395,6 +449,7 @@ class AppsRepository {
             }
 
             
+            synchronized(vmCache) { vmCache[userId] = signature to appInfoList }
             try {
                 appsLiveData.postValue(appInfoList)
             } catch (e: Exception) {
@@ -425,6 +480,8 @@ class AppsRepository {
             } catch (e2: Exception) {
                 Log.e(TAG, "getVmInstallList: Error posting empty list: ${e2.message}")
             }
+        } finally {
+            synchronized(vmCache) { vmInFlight.remove(userId) }
         }
     }
 

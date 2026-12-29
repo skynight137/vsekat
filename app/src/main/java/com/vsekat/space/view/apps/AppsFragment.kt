@@ -258,9 +258,13 @@ class AppsFragment : Fragment() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error registering service available callback: ${e.message}")
+                viewModel.getInstalledApps(userID)
             }
             
-            viewModel.getInstalledApps(userID)
+            // No direct scan here: the callback above runs immediately
+            // when services are ready and on ready otherwise. Doing both
+            // scanned every space twice on every return (live log: 6
+            // duplicate getVmInstallList in one second).
         } catch (e: Exception) {
             Log.e(TAG, "Error in onStart: ${e.message}")
         }
@@ -520,6 +524,7 @@ class AppsFragment : Fragment() {
             getString(R.string.app_stop),
             getString(R.string.app_remove),
             getString(R.string.bulk_select_all),
+            getString(R.string.bulk_deselect_all),
             getString(R.string.bulk_done)
         )
         MaterialAlertDialogBuilder(requireContext())
@@ -537,6 +542,12 @@ class AppsFragment : Fragment() {
                         }
                         mAdapter.notifyDataSetChanged()
                         showBulkActions()
+                    }
+                    5 -> {
+                        selectedApps.clear()
+                        AppsAdapter.selectedPackages.clear()
+                        mAdapter.notifyDataSetChanged()
+                        exitSelection()
                     }
                     else -> exitSelection()
                 }
