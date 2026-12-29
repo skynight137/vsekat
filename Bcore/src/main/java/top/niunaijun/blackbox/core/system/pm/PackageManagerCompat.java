@@ -328,6 +328,7 @@ public class PackageManagerCompat {
         ai.sourceDir = sourceDir;
         ai.uid = p.mExtras.appId;
         hydrateSplitApkPathsFromHost(ai);
+        healApplicationClassFromHost(ai);
 
 
         if (BuildCompat.isL()) {
@@ -403,6 +404,34 @@ public class PackageManagerCompat {
         boolean componentMatches = componentEnabled
                 || componentState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED;
         return applicationMatches && componentMatches;
+    }
+
+    /**
+     * Apps whose <application> is declared in a split
+     * (definitions_in_split, e.g. X-plore) parse from the base APK
+     * with className == null. LoadedApk then creates a plain
+     * android.app.Application and the guest crashes casting it to
+     * its own App class. The host install knows the real class.
+     */
+    private static void healApplicationClassFromHost(ApplicationInfo ai) {
+        if (ai == null || (ai.className != null && !ai.className.isEmpty())) {
+            return;
+        }
+        try {
+            ApplicationInfo hostAi = resolveHostInstalledApplicationInfo(ai.packageName);
+            if (hostAi == null) {
+                return;
+            }
+            if (hostAi.className != null && !hostAi.className.isEmpty()) {
+                ai.className = hostAi.className;
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 28
+                    && (ai.appComponentFactory == null
+                    || ai.appComponentFactory.isEmpty())) {
+                ai.appComponentFactory = hostAi.appComponentFactory;
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private static void hydrateSplitApkPathsFromHost(ApplicationInfo ai) {
