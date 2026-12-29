@@ -20,7 +20,7 @@ for ABI in x86_64; do # x86 (32-bit) broken upstream: registers-x86.h includes m
   # the NDK toolchain file alone misses Dobby's arch defines.
   cmake -S "$WORK/Dobby" -B "$WORK/build-$ABI" \
     -DCMAKE_SYSTEM_NAME=Android -DCMAKE_ANDROID_NDK="$NDK" \
-    -DCMAKE_ANDROID_ARCH_ABI="$ABI" -DCMAKE_SYSTEM_VERSION=21 \
+    -DCMAKE_ANDROID_ARCH_ABI="$ABI" -DCMAKE_SYSTEM_VERSION=21 -DCMAKE_SYSTEM_PROCESSOR="$ABI" \
     -DCMAKE_C_COMPILER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
     -DCMAKE_CXX_COMPILER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" \
     -DCMAKE_BUILD_TYPE=Release \
