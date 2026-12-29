@@ -598,11 +598,57 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     }
 
     
+
+    /**
+     * Guests run under the host uid but query connectivity with
+     * their virtual uid; ConnectivityService then demands
+     * ACCESS_DOWNLOAD_MANAGER/NETWORK_STACK and throws
+     * SecurityException (Play Store Cronet init crash-loop).
+     * Rewrite the uid argument to the real host uid.
+     */
+    static void rewriteUidArg(Object[] args, int index, int hostUid) {
+        if (args != null && index >= 0 && index < args.length
+                && args[index] instanceof Integer) {
+            args[index] = hostUid;
+        }
+    }
+
+    @ProxyMethod("getNetworkInfoForUid")
+    public static class GetNetworkInfoForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // (int networkType, int uid, boolean ignoreBlocked)
+            rewriteUidArg(args, 1, android.os.Process.myUid());
+            try {
+                Object result = method.invoke(who, args);
+                if (result != null) return result;
+            } catch (Exception e) {
+                Slog.w(TAG, "getNetworkInfoForUid failed, fallback: " + e.getMessage());
+            }
+            return createNetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "");
+        }
+    }
+
+    @ProxyMethod("isActiveNetworkMeteredForUid")
+    public static class IsActiveNetworkMeteredForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteUidArg(args, 0, android.os.Process.myUid());
+            try {
+                Object result = method.invoke(who, args);
+                if (result != null) return result;
+            } catch (Exception e) {
+                Slog.w(TAG, "isActiveNetworkMeteredForUid failed: " + e.getMessage());
+            }
+            return false;
+        }
+    }
+
     @ProxyMethod("getActiveNetworkInfoForUid")
     public static class GetActiveNetworkInfoForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Slog.d(TAG, "Intercepting getActiveNetworkInfoForUid for internet access");
+            rewriteUidArg(args, 0, android.os.Process.myUid());
             try {
                 
                 Object result = method.invoke(who, args);
