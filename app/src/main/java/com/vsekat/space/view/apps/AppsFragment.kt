@@ -45,6 +45,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 
 
@@ -96,6 +97,7 @@ class AppsFragment : Fragment() {
 
     companion object {
         private const val TAG = "AppsFragment"
+        private const val BULK_ITEM_TIMEOUT_MS = 60_000L
         
         fun newInstance(userID:Int): AppsFragment {
             val fragment = AppsFragment()
@@ -556,40 +558,57 @@ class AppsFragment : Fragment() {
     private fun runBulk(action: BulkAction, targets: List<AppInfo>) {
         showLoading()
         viewLifecycleOwner.lifecycleScope.launch {
-            val results = withContext(Dispatchers.IO) {
-                targets.map { info ->
-                    val ok = try {
-                        when (action) {
-                            BulkAction.CLEAR_CACHE -> {
-                                BlackBoxCore.get().stopPackage(info.packageName, userID)
-                                clearCacheDirs(info.packageName)
-                                true
-                            }
-                            BulkAction.CLEAR_DATA -> {
-                                BlackBoxCore.get().clearPackage(info.packageName, userID)
-                                true
-                            }
-                            BulkAction.FORCE_STOP -> {
-                                BlackBoxCore.get().stopPackage(info.packageName, userID)
-                                true
-                            }
-                            BulkAction.UNINSTALL -> {
-                                if (info.isXpModule) false
-                                else {
-                                    BlackBoxCore.get()
-                                        .uninstallPackageAsUser(info.packageName, userID)
-                                    true
+            val results = mutableListOf<String>()
+            try {
+                for (info in targets) {
+                    // Clear Data is a synchronous binder call that kills
+                    // the guest and deletes its whole data tree in the
+                    // core process; a wedged guest/core left the loading
+                    // spinner up forever (live v61). Bound each app and
+                    // always release the spinner in finally below.
+                    val ok = withTimeoutOrNull(BULK_ITEM_TIMEOUT_MS) {
+                        withContext(Dispatchers.IO) {
+                            try {
+                                when (action) {
+                                    BulkAction.CLEAR_CACHE -> {
+                                        BlackBoxCore.get().stopPackage(info.packageName, userID)
+                                        clearCacheDirs(info.packageName)
+                                        true
+                                    }
+                                    BulkAction.CLEAR_DATA -> {
+                                        BlackBoxCore.get().stopPackage(info.packageName, userID)
+                                        BlackBoxCore.get().clearPackage(info.packageName, userID)
+                                        true
+                                    }
+                                    BulkAction.FORCE_STOP -> {
+                                        BlackBoxCore.get().stopPackage(info.packageName, userID)
+                                        true
+                                    }
+                                    BulkAction.UNINSTALL -> {
+                                        if (info.isXpModule) false
+                                        else {
+                                            BlackBoxCore.get()
+                                                .uninstallPackageAsUser(info.packageName, userID)
+                                            true
+                                        }
+                                    }
                                 }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Throwable) {
+                                Log.e(TAG, "Bulk $action ${info.packageName}: ${e.message}")
+                                false
                             }
                         }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Bulk $action ${info.packageName}: ${e.message}")
-                        false
                     }
-                    (if (ok) "\u2713 " else "\u2717 ") + info.name
+                    if (ok == null) {
+                        Log.e(TAG, "Bulk $action ${info.packageName}: timed out")
+                    }
+                    results += (if (ok == true) "\u2713 " else "\u2717 ") + info.name
                 }
+            } finally {
+                hideLoading()
             }
-            hideLoading()
             exitSelection()
             viewModel.getInstalledApps(userID)
             MaterialAlertDialogBuilder(requireContext())

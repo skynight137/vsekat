@@ -103,7 +103,9 @@ for upstream attribution and history.
   guest in that space, login included. **Bulk actions:**
   long-press a guest → Select, tap more guests to multi-select,
   long-press again for bulk Clear Cache / Clear Data / Stop /
-  Uninstall (with confirmation and a per-app result list)
+  Uninstall (with confirmation, a per-app result list, and a
+  per-app timeout so one wedged guest cannot leave the loading
+  spinner up forever)
 - **Update check (not auto-install):** VSekat checks when the
   app opens (throttled to once an hour) and shows one
   notification per new version; tapping it opens a dialog with

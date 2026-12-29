@@ -162,7 +162,15 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             requireInstalledPackage(componentName.getPackageName(), userId);
             synchronized (mPackages) {
                 if (!componentExists(componentName)) {
-                    throw new IllegalArgumentException("Unknown component " + componentName);
+                    // Chromium toggles optional components that live in
+                    // splits the virtual package index does not carry
+                    // (IncognitoTabLauncher, MediaLauncherActivity,
+                    // QuickActionSearchWidgetProvider). Throwing here
+                    // crashed Chrome/Lemur guest threads and the process
+                    // exited (live log 2026-12-30). Store the state so a
+                    // later get returns it, same leniency as the getter.
+                    Slog.w(TAG, "setComponentEnabledSetting unknown component "
+                            + componentName + ", storing state only");
                 }
             }
             int oldState = mEnabledSettings.getComponentState(componentName, userId);
@@ -188,7 +196,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 // DeveloperModeUtils checks DeveloperModeState during
                 // WebView init). Throwing here crash-looped Mi Browser
                 // in Application.onCreate (live log 2026-12-30).
-                // setComponentEnabledSetting stays strict.
+                // setComponentEnabledSetting is equally lenient.
                 Slog.w(TAG, "getComponentEnabledSetting unknown component "
                         + componentName + ", returning stored/default state");
             }
