@@ -3,7 +3,7 @@
 # The vendored prebuilts only cover arm64-v8a/armeabi-v7a; Dobby
 # itself supports X86/X86-64. Pinned commit, Apache-2.0.
 set -euo pipefail
-DOBBY_COMMIT=5dfc8546954ce3b3198132ab13fddb89ee92cdd7
+DOBBY_COMMIT=aed1a0763d423d9490b7857dff803027c891ccad # pre-refactor; master rename broke x86 build
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
 if [ -z "$NDK" ]; then
