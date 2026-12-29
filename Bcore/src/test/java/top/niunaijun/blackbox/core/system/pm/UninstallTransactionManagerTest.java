@@ -302,22 +302,85 @@ public class UninstallTransactionManagerTest {
         journal = manager.markCommitting(journal);
         journal = manager.markCommitted(journal);
         operations.failQuarantineDelete = true;
-        try {
-            manager.finish(journal);
-            fail("Expected committed quarantine cleanup to fail");
-        } catch (IOException expected) {
-            assertTrue(expected.getMessage().contains("Could not remove uninstall quarantine"));
-        }
+        // Committed cleanup is best-effort: a quarantine that cannot be
+        // removed inline must not keep the journal alive, or recovery
+        // retries it forever and blocks every later package operation.
+        manager.finish(journal);
 
         assertFalse(data.exists());
-        assertTrue(manager.hasUnresolved(PACKAGE_NAME));
+        assertFalse(manager.hasUnresolved(PACKAGE_NAME));
         operations.failQuarantineDelete = false;
         AtomicInteger committedCallbacks = new AtomicInteger();
         manager.recover(unused -> false, unused -> committedCallbacks.incrementAndGet());
 
         assertFalse(data.exists());
-        assertEquals(1, committedCallbacks.get());
+        assertEquals(0, committedCallbacks.get());
         assertFalse(manager.hasUnresolved(PACKAGE_NAME));
+    }
+
+    @Test
+    public void quarantineCleanupFailureDoesNotBlockReinstall() throws Exception {
+        File root = temporaryFolder.newFolder("cleanup-reinstall");
+        FailingFileOperations operations = new FailingFileOperations();
+        UninstallTransactionManager manager = manager(root, operations);
+        File data = source(root, "user-0/ce");
+        UninstallTransactionManager.Journal journal = prepare(manager,
+                UninstallTransactionManager.Kind.USER, 0, false, false,
+                Collections.singletonList(0), Collections.singletonList(
+                        spec(UninstallTransactionManager.Role.CE, 0, data)));
+        journal = manager.stage(journal);
+        journal = manager.markCommitting(journal);
+        journal = manager.markCommitted(journal);
+        operations.failQuarantineDelete = true;
+        manager.finish(journal);
+
+        // Next install first recovers this package; that must succeed
+        // even though the old quarantine is still on disk.
+        manager.recoverPackage(PACKAGE_NAME, unused -> false, unused -> { });
+        assertFalse(manager.hasUnresolved(PACKAGE_NAME));
+
+        // And a fresh uninstall transaction for the reinstalled package
+        // can be prepared and staged (the leftover quarantine has a
+        // unique name and never collides).
+        operations.failQuarantineDelete = false;
+        File reinstalled = source(root, "user-0/ce");
+        UninstallTransactionManager.Journal next = prepare(manager,
+                UninstallTransactionManager.Kind.USER, 0, false, false,
+                Collections.singletonList(0), Collections.singletonList(
+                        spec(UninstallTransactionManager.Role.CE, 0, reinstalled)));
+        next = manager.stage(next);
+        next = manager.markCommitting(next);
+        next = manager.markCommitted(next);
+        manager.finish(next);
+        assertFalse(reinstalled.exists());
+        assertFalse(manager.hasUnresolved(PACKAGE_NAME));
+    }
+
+    @Test
+    public void deleteRecursivelyHandlesReadOnlyTreeUnderSymlinkedAncestor() throws Exception {
+        File root = temporaryFolder.newFolder("readonly-external").getCanonicalFile();
+        File real = new File(root, "real");
+        File quarantine = new File(real, ".blackbox-uninstall-x-com.example.app");
+        File nested = new File(quarantine, "files/cache");
+        assertTrue(nested.mkdirs());
+        File payload = new File(nested, "payload");
+        try (FileWriter writer = new FileWriter(payload)) {
+            writer.write("data");
+        }
+        // External storage shape: ancestor is a symlink (/sdcard ->
+        // /storage/emulated/0) and the guest left read-only dirs/files.
+        File alias = new File(root, "alias");
+        Files.createSymbolicLink(alias.toPath(), real.toPath());
+        payload.setReadOnly();
+        nested.setReadOnly();
+        new File(quarantine, "files").setReadOnly();
+        quarantine.setReadOnly();
+
+        UninstallTransactionManager.DefaultFileOperations files =
+                new UninstallTransactionManager.DefaultFileOperations();
+        assertTrue(files.deleteRecursively(new File(alias, quarantine.getName())));
+        assertFalse(quarantine.exists());
+        assertTrue(real.isDirectory());
     }
 
     @Test

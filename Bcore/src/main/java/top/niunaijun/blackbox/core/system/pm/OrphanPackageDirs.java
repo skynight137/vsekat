@@ -54,17 +54,12 @@ final class OrphanPackageDirs {
     }
 
     private static boolean deleteRecursively(File file) {
-        if (Files.isSymbolicLink(file.toPath())) {
-            return false;
-        }
-        File[] children = file.listFiles();
-        if (children != null) {
-            for (File child : children) {
-                if (!deleteRecursively(child)) {
-                    return false;
-                }
-            }
-        }
-        return file.delete() && !file.exists();
+        // Shared robust delete: read-only leftovers and dangling symlinks
+        // inside the tree no longer abort the sweep; symlinks are
+        // unlinked, never followed. Also removes .blackbox-uninstall-*
+        // quarantine leftovers from committed uninstalls whose cleanup
+        // could not finish inline.
+        return new UninstallTransactionManager.DefaultFileOperations()
+                .deleteRecursively(file);
     }
 }

@@ -161,27 +161,52 @@ public final class UninstallTransactionManager {
             }
             try {
                 if (BzFileUtils.isSymlink(file)) {
+                    // Delete the link itself, never its target.
+                    makeParentWritable(file);
                     return file.delete() && !exists(file);
-                }
-                File absolute = file.getAbsoluteFile();
-                if (!absolute.equals(absolute.getCanonicalFile())) {
-                    return file.delete();
                 }
             } catch (IOException error) {
                 return false;
             }
+            // No canonical-path bail here: ancestors may legitimately be
+            // symlinks (external storage /sdcard -> /storage/emulated/0),
+            // which made every non-empty external quarantine undeletable
+            // and blocked package operations forever. Safety comes from
+            // the per-node symlink check above: symlinked directories are
+            // unlinked, never descended into.
+            boolean removed = true;
             if (file.isDirectory()) {
+                // Large guests leave read-only dirs/files behind; without
+                // write+execute on the directory its children cannot go.
+                file.setWritable(true);
+                file.setExecutable(true);
                 File[] children = file.listFiles();
                 if (children == null) {
-                    return false;
-                }
-                for (File child : children) {
-                    if (!deleteRecursively(child)) {
-                        return false;
+                    removed = false;
+                } else {
+                    for (File child : children) {
+                        if (!deleteRecursively(child)) {
+                            removed = false;
+                        }
                     }
                 }
+            } else {
+                file.setWritable(true);
             }
-            return file.delete() || !exists(file);
+            makeParentWritable(file);
+            if (!file.delete() && exists(file)) {
+                file.setWritable(true);
+                removed = !exists(file) || file.delete();
+            }
+            return removed && !exists(file);
+        }
+
+        private static void makeParentWritable(File file) {
+            File parent = file.getAbsoluteFile().getParentFile();
+            if (parent != null) {
+                parent.setWritable(true);
+                parent.setExecutable(true);
+            }
         }
 
         @Override
@@ -662,19 +687,18 @@ public final class UninstallTransactionManager {
             throw new IOException("Cannot clean uncommitted uninstall " + journal.transactionId);
         }
         ensureJournalValid(journal);
+        // Best-effort cleanup of every quarantine. The uninstall is
+        // already durably committed, so a leftover quarantine must never
+        // keep the journal alive: recovery would retry the same failing
+        // cleanup forever and block every later package operation for
+        // this package (only clear-data cured it). Leftovers keep their
+        // unique .blackbox-uninstall-* name and are removed by the
+        // startup orphan sweep, which covers every quarantine parent.
         for (Entry entry : journal.entries) {
             ensureJournalValid(journal);
             File quarantine = new File(entry.quarantinePath);
-            boolean existed = files.exists(quarantine);
-            if (!entry.sourceExisted && existed) {
-                throw new IOException("Unexpected committed quarantine for originally absent path: "
-                        + quarantine);
-            }
-            if (existed && !files.deleteRecursively(quarantine)) {
-                throw new IOException("Could not remove uninstall quarantine: " + quarantine);
-            }
             if (files.exists(quarantine)) {
-                throw new IOException("Uninstall quarantine remains after cleanup: " + quarantine);
+                files.deleteRecursively(quarantine);
             }
         }
         journals.delete(journal.transactionId);

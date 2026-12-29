@@ -916,7 +916,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 }
             });
         } catch (IOException cleanupFailure) {
-            throw uninstallFailure("Uninstall committed but quarantine cleanup will be retried",
+            throw uninstallFailure("Uninstall committed but journal cleanup failed",
                     packageName, userId, cleanupFailure);
         }
     }
