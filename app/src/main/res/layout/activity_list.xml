@@ -30,6 +30,38 @@
     </FrameLayout>
 
 
+    <com.google.android.material.chip.ChipGroup
+            android:id="@+id/filterChipGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+        <com.google.android.material.chip.Chip
+                android:id="@+id/filterAll"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="All" />
+
+        <com.google.android.material.chip.Chip
+                android:id="@+id/filterUser"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="User" />
+
+        <com.google.android.material.chip.Chip
+                android:id="@+id/filterSystem"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="System" />
+    </com.google.android.material.chip.ChipGroup>
+
     <com.vsekat.space.widget.StateView
             android:id="@+id/stateView"
             android:layout_width="match_parent"

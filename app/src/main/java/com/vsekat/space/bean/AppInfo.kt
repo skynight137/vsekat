@@ -9,5 +9,6 @@ data class AppInfo(
     val packageName: String,
     val sourceDir: String,
     val isXpModule: Boolean,
-    val isAddAction: Boolean = false
+    val isAddAction: Boolean = false,
+    val isSystemApp: Boolean = false
 )

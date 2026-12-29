@@ -723,7 +723,31 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
                     bPackageSettings.pkg = newPkg.pkg;
                 }
             } else {
-                bPackageSettings.pkg.applicationInfo = PackageManagerCompat.generateApplicationInfo(bPackageSettings.pkg, 0, BPackageUserState.create(), 0);
+                // Heal non-system installs too (Chrome Dev installed
+                // from the picker before split merge existed): virtual
+                // package has no launcher but host package does.
+                boolean healed = false;
+                try {
+                    if (!SplitComponentMerger.hasLauncherActivity(bPackageSettings.pkg)) {
+                        PackageInfo hostInfo = BlackBoxCore.getPackageManager()
+                                .getPackageInfo(packageName, PackageManager.GET_META_DATA);
+                        if (hostInfo.applicationInfo.splitSourceDirs != null
+                                && hostInfo.applicationInfo.splitSourceDirs.length > 0
+                                && BlackBoxCore.getPackageManager()
+                                        .getLaunchIntentForPackage(packageName) != null) {
+                            Slog.w(TAG, "Healing missing split launcher for " + packageName);
+                            BPackageSettings newPkg = reInstallBySystem(
+                                    hostInfo, bPackageSettings.installOption);
+                            bPackageSettings.pkg = newPkg.pkg;
+                            healed = true;
+                        }
+                    }
+                } catch (Throwable healError) {
+                    Slog.w(TAG, "Split launcher heal failed for " + packageName, healError);
+                }
+                if (!healed) {
+                    bPackageSettings.pkg.applicationInfo = PackageManagerCompat.generateApplicationInfo(bPackageSettings.pkg, 0, BPackageUserState.create(), 0);
+                }
             }
             if (!bPackageSettings.save()) {
                 throw new RuntimeException("Could not persist reinstalled system package settings: " + packageName);

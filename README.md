@@ -63,6 +63,9 @@ for upstream attribution and history.
   127.0.0.1:<guest port>; loopback-only by default, LAN binding is an
   explicit opt-in, status is shown in Clone details, and the forward
   stops itself when the guest stops
+- Add App picker filter All / User / System (search combines with
+  the filter); system apps with a launcher, including updated system
+  apps such as Chrome, appear under System/All instead of being hidden
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs

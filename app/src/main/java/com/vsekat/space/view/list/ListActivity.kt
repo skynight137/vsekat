@@ -27,6 +27,11 @@ class ListActivity : BaseActivity() {
 
     private var appList: List<InstalledAppBean> = ArrayList()
 
+    private var query: String = ""
+
+    // 0 = All, 1 = User, 2 = System
+    private var appFilter: Int = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
@@ -41,6 +46,7 @@ class ListActivity : BaseActivity() {
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
 
         initSearchView()
+        initFilterChips()
         initViewModel()
     }
 
@@ -61,6 +67,17 @@ class ListActivity : BaseActivity() {
                     }
                 }
         )
+    }
+
+    private fun initFilterChips() {
+        viewBinding.filterChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            appFilter = when (checkedIds.firstOrNull()) {
+                R.id.filterUser -> 1
+                R.id.filterSystem -> 2
+                else -> 0
+            }
+            filterApp(query)
+        }
     }
 
     private fun initViewModel() {
@@ -94,9 +111,16 @@ class ListActivity : BaseActivity() {
     }
 
     private fun filterApp(newText: String) {
+        query = newText
         val newList =
                 this.appList.filter {
-                    it.name.contains(newText, true) or it.packageName.contains(newText, true)
+                    (it.name.contains(newText, true) or
+                            it.packageName.contains(newText, true)) &&
+                            when (appFilter) {
+                                1 -> !it.isSystemApp
+                                2 -> it.isSystemApp
+                                else -> true
+                            }
                 }
         mAdapter.setItems(newList)
     }

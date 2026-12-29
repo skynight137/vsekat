@@ -108,10 +108,15 @@ class AppsRepository {
 
                         val file = File(installedApplication.sourceDir)
 
-                        if ((installedApplication.flags and ApplicationInfo.FLAG_SYSTEM) != 0) {
-                            if (diagnose) {
-                                Log.w(TAG, "Installed-app picker excluded $packageName: system app")
-                            }
+                        val isSystemApp =
+                                (installedApplication.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+                        if (isSystemApp &&
+                                        BlackBoxCore.getPackageManager()
+                                                .getLaunchIntentForPackage(packageName) == null) {
+                            // System apps without a launcher are not
+                            // clonable guests; updated system apps with
+                            // a launcher (e.g. Chrome) must show under
+                            // the System filter.
                             continue
                         }
 
@@ -153,7 +158,8 @@ class AppsRepository {
                                         ), 
                                         installedApplication.packageName,
                                         installedApplication.sourceDir,
-                                        isXpModule
+                                        isXpModule,
+                                        isSystemApp = isSystemApp
                                 )
                         installedList.add(info)
                         if (diagnose) {
@@ -201,7 +207,8 @@ class AppsRepository {
                                     it.icon, 
                                     it.packageName,
                                     it.sourceDir,
-                                    blackBoxCore.isInstalled(it.packageName, userID)
+                                    blackBoxCore.isInstalled(it.packageName, userID),
+                                    it.isSystemApp
                             )
                         }
                 appsLiveData.postValue(newInstalledList)
