@@ -1,6 +1,6 @@
 package com.vsekat.space.update
 
-import android.app.Activity
+import androidx.appcompat.app.AppCompatActivity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -13,7 +13,7 @@ import com.vsekat.space.R
  * manual check in Settings). Shows the version and short notes;
  * downloading starts only when the user taps Download & install.
  */
-class UpdateActivity : Activity() {
+class UpdateActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

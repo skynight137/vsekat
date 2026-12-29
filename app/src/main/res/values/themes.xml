@@ -23,6 +23,16 @@
         <item name="shapeAppearanceLargeComponent">@style/Shape.VSekat.Large</item>
     </style>
 
+    <!-- Translucent host for the update dialog: must stay a
+         Material3 descendant or MaterialAlertDialogBuilder throws
+         "style requires Theme.AppCompat descendant". -->
+    <style name="Theme.BlackBox.Translucent" parent="Theme.BlackBox">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
     <style name="Shape.VSekat.Small" parent="ShapeAppearance.Material3.SmallComponent">
         <item name="cornerSize">12dp</item>
     </style>

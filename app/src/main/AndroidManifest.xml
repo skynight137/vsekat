@@ -55,7 +55,7 @@
         <activity
             android:name=".update.UpdateActivity"
             android:exported="false"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.BlackBox.Translucent" />
         <activity android:name=".view.spoof.DeviceSpoofingActivity" />
         <activity
             android:name=".view.gallery.BlackBoxGalleryPreviewActivity"

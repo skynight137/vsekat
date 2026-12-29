@@ -63,6 +63,8 @@ jobs:
           printf '%s' "${RELEASE_KEYSTORE_BASE64}" | base64 -d > release.keystore
           keytool -list -keystore release.keystore -alias "${KEY_ALIAS}" -storepass "${STORE_PASSWORD}" > /dev/null
           echo "KEYSTORE_PATH=${GITHUB_WORKSPACE}/release.keystore" >> "${GITHUB_ENV}"
+      - name: Build Dobby x86/x86_64 (official source, pinned)
+        run: bash scripts/build-dobby-x86.sh
       - run: chmod +x gradlew
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest :Bcore:testDebugUnitTest --stacktrace
@@ -90,7 +92,13 @@ jobs:
           APK=$(find app/build/outputs/apk/release -name '*universal*release*.apk' | head -n 1)
           [ -n "${APK}" ] || APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           cp "$APK" dev-assets/VSekat-dev.apk
-          cd dev-assets && sha256sum VSekat-dev.apk > VSekat-dev.apk.sha256
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            SPLIT=$(find app/build/outputs/apk/release -name "*${ABI}*release*.apk" | head -n 1)
+            [ -n "$SPLIT" ] || { echo "::error::missing split APK for $ABI"; ls app/build/outputs/apk/release; exit 1; }
+            cp "$SPLIT" "dev-assets/VSekat-dev-${ABI}.apk"
+          done
+          cd dev-assets
+          for f in VSekat-dev*.apk; do sha256sum "$f" > "$f.sha256"; done
           SHA=$(cut -d' ' -f1 VSekat-dev.apk.sha256)
           NOTES=$(git -C "$GITHUB_WORKSPACE" log -1 --pretty=%s)
           python3 -c 'import json,sys; json.dump({"versionCode":int(sys.argv[1]),"versionName":sys.argv[2],"tag":"dev","channel":"beta","apk":"VSekat-dev.apk","sha256":sys.argv[3],"notes":sys.argv[4]}, open("update.json","w"))' \

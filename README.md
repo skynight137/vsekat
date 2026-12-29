@@ -145,8 +145,13 @@ install over each other; local fallback is 0.1.0 / 100.
   host values, so a
   determined checker can spot inconsistency. Expanding coverage
   consistently is the main VSekat development work.
-- **ARM only:** no x86/x86_64, so ordinary x86_64 emulator e2e does not
-  work; testing is ARM emulator / device.
+- **ABIs:** arm64-v8a, armeabi-v7a, x86 and x86_64. Release pages
+  carry a universal APK (update checker / Obtainium) plus per-ABI
+  splits (`VSekat-<tag>-<abi>.apk`, dev likewise), each with
+  sha256. Dobby x86/x86_64 is built in CI from official source
+  (pinned commit, `scripts/build-dobby-x86.sh`); arm prebuilts are
+  vendored. x86_64 guest behaviour is proven only where a live
+  emulator run says so.
 - **targetSdk 28** is old and likely load-bearing for hook
   compatibility; raising it needs its own strategy + evidence.
 - **Lint is report-only** in CI until the upstream baseline is cleaned.
