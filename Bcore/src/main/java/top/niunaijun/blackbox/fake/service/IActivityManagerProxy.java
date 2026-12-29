@@ -53,6 +53,7 @@ import top.niunaijun.blackbox.fake.hook.ProxyMethod;
 import top.niunaijun.blackbox.fake.hook.ScanClass;
 import top.niunaijun.blackbox.fake.service.base.PkgMethodProxy;
 import top.niunaijun.blackbox.fake.service.context.providers.ContentProviderStub;
+import top.niunaijun.blackbox.fake.service.context.providers.HostDocumentsProviderPolicy;
 import top.niunaijun.blackbox.fake.service.context.providers.VirtualMediaProviderStub;
 import top.niunaijun.blackbox.media.BlackBoxMediaContract;
 import top.niunaijun.blackbox.proxy.ProxyManifest;
@@ -183,6 +184,19 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                             }
                         }
                     }
+                    return content;
+                }
+
+                if (HostDocumentsProviderPolicy.isHostDocumentsAuthority((String) auth)) {
+                    // SAF picker URIs (Downloads/ExternalStorage/Media documents)
+                    // belong to host system providers and their grants are issued
+                    // to the host package. Virtual resolution knows nothing about
+                    // them and returned null ("No content provider" on import).
+                    content = method.invoke(who, args);
+                    if (content != null) {
+                        ContentProviderDelegate.update(content, (String) auth);
+                    }
+                    Slog.d(TAG, "Passing through host documents provider: " + auth);
                     return content;
                 }
 

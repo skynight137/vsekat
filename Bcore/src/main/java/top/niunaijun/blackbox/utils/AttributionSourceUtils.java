@@ -21,13 +21,18 @@ public class AttributionSourceUtils {
 
     
     public static void fixAttributionSourceInArgs(Object[] args) {
+        fixAttributionSourceInArgs(args, null);
+    }
+
+    /** @param packageName attribution package, or null for the guest package. */
+    public static void fixAttributionSourceInArgs(Object[] args, String packageName) {
         if (args == null) return;
         
         for (int i = 0; i < args.length; i++) {
             Object arg = args[i];
             if (arg != null && arg.getClass().getName().contains("AttributionSource")) {
                 try {
-                    fixAttributionSourceUid(arg);
+                    fixAttributionSourceUid(arg, packageName);
                     Slog.d(TAG, "Fixed AttributionSource UID in method arguments");
                 } catch (Exception e) {
                     Slog.w(TAG, "Failed to fix AttributionSource in args: " + e.getMessage());
@@ -40,7 +45,7 @@ public class AttributionSourceUtils {
             Object arg = args[i];
             if (arg != null && arg.getClass().getName().contains("Bundle")) {
                 try {
-                    fixAttributionSourceInBundle(arg);
+                    fixAttributionSourceInBundle(arg, packageName);
                 } catch (Exception e) {
                     Slog.w(TAG, "Failed to fix AttributionSource in Bundle: " + e.getMessage());
                 }
@@ -50,6 +55,10 @@ public class AttributionSourceUtils {
 
     
     public static void fixAttributionSourceUid(Object attributionSource) {
+        fixAttributionSourceUid(attributionSource, null);
+    }
+
+    public static void fixAttributionSourceUid(Object attributionSource, String packageName) {
         try {
             if (attributionSource == null) return;
             
@@ -102,6 +111,10 @@ public class AttributionSourceUtils {
 
     
     public static void fixAttributionSourceInBundle(Object bundle) {
+        fixAttributionSourceInBundle(bundle, null);
+    }
+
+    public static void fixAttributionSourceInBundle(Object bundle, String packageName) {
         try {
             if (bundle == null) return;
             
@@ -115,7 +128,7 @@ public class AttributionSourceUtils {
                     Object value = getMethod.invoke(bundle, key);
                     
                     if (value != null && value.getClass().getName().contains("AttributionSource")) {
-                        fixAttributionSourceUid(value);
+                        fixAttributionSourceUid(value, packageName);
                         Slog.d(TAG, "Fixed AttributionSource UID in Bundle key: " + key);
                     }
                 } catch (Exception e) {

@@ -71,6 +71,11 @@ for upstream attribution and history.
   its package name, including non-launcher and disabled components
   (Analytics, WebView, Setup, shared libraries); no launcher or ABI
   requirement hides a system package
+- File picker import/export inside a space: Storage Access Framework
+  document URIs (Downloads, ExternalStorage, Media, MTP documents
+  providers) pass through to the host system providers with the host
+  package as caller, because the picker grant is issued to the host;
+  no storage permission is needed for picker-chosen files
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs

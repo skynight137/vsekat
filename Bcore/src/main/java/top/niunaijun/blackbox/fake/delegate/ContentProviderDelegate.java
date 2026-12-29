@@ -23,6 +23,7 @@ import black.android.providers.BRSettingsSystem;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.app.BActivityThread;
 import top.niunaijun.blackbox.fake.service.context.providers.ContentProviderStub;
+import top.niunaijun.blackbox.fake.service.context.providers.HostDocumentsProviderPolicy;
 import top.niunaijun.blackbox.fake.service.context.providers.SystemProviderStub;
 import top.niunaijun.blackbox.fake.service.context.providers.VirtualMediaProviderStub;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
@@ -44,7 +45,10 @@ public class ContentProviderDelegate {
     }
 
     private static String resolveProviderCallerPackage(String auth) {
-        if ("settings".equals(auth)) {
+        if ("settings".equals(auth)
+                || HostDocumentsProviderPolicy.isHostDocumentsAuthority(auth)) {
+            // Settings and SAF document grants are issued to the host package;
+            // presenting the guest package makes the provider reject the call.
             return BlackBoxCore.getHostPkg();
         }
         return resolveCallerPackage();

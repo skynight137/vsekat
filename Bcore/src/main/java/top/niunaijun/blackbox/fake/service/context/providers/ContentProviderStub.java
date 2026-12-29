@@ -67,25 +67,23 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
                     }
                 }
             }
-            AttributionSourceUtils.fixAttributionSourceInArgs(args);
+            AttributionSourceUtils.fixAttributionSourceInArgs(args, attributionPackage());
             replaceCallingPackageStringsForCall(args);
             maybeLogSamsungAccountCall("before", args, null);
         } else {
-            
             if (args != null && args.length > 0) {
+                // Only the calling-package string is rewritten. Replacing every
+                // String arg corrupted openFile mode ("r"), query selection and
+                // sortOrder, which broke SAF document import/export.
+                String hostPkg = BlackBoxCore.getHostPkg();
                 for (int i = 0; i < args.length; i++) {
                     Object arg = args[i];
-                    if (arg instanceof String) {
-                        String strArg = (String) arg;
-                        
-                        if (!isSystemProviderAuthority(strArg)) {
-                            
-                            args[i] = mAppPkg;
-                        }
+                    if (arg instanceof String && hostPkg != null && hostPkg.equals(arg)
+                            && mAppPkg != null) {
+                        args[i] = mAppPkg;
                     }
                 }
-                
-                AttributionSourceUtils.fixAttributionSourceInArgs(args);
+                AttributionSourceUtils.fixAttributionSourceInArgs(args, attributionPackage());
             }
         }
         
@@ -177,18 +175,17 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         }
     }
 
-    private boolean isSystemProviderAuthority(String authority) {
-        if (authority == null) return false;
-        
-        
-        return authority.equals("settings") || 
-               authority.equals("settings_global") || 
-               authority.equals("settings_system") || 
-               authority.equals("settings_secure") ||
-               authority.equals("media") ||
-               authority.equals("telephony") ||
-               authority.startsWith("android.provider.Settings");
+    /**
+     * Package presented in AttributionSource. Host documents/settings calls
+     * carry mAppPkg == host package and their grants belong to the host, so
+     * attribution must stay host; virtual providers keep guest attribution
+     * (null lets AttributionSourceUtils resolve the guest package).
+     */
+    private String attributionPackage() {
+        String hostPkg = BlackBoxCore.getHostPkg();
+        return hostPkg != null && hostPkg.equals(mAppPkg) ? hostPkg : null;
     }
+
     
     
     private boolean isUidMismatchError(Throwable error) {
