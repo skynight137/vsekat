@@ -217,8 +217,10 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
     public void noteForegroundNotification(int id, boolean remove, int userId) {
         ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
         if (processByPid == null) {
-            // Guest already gone (death raced this call): do not leak it.
-            mRealNotificationManager.cancel(id);
+            // Unknown caller: never cancel on add. The dev-49 version
+            // cancelled here and the guest FGS notification (Sky MCP)
+            // never appeared at all. Only an explicit remove cancels.
+            if (remove) mRealNotificationManager.cancel(id);
             return;
         }
         NotificationRecord record = getNotificationRecord(processByPid.getPackageName(), userId);

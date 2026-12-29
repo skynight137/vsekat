@@ -231,58 +231,57 @@ class CloneDetailsActivity : AppCompatActivity() {
             return PortForwardConfig(packageName, userId, host, guest,
                 lanSwitch.isChecked, enabled)
         }
+        lateinit var toggle: Button
         fun refreshStatus() {
             val config = currentConfig(enabled = true)
-            status.text = if (config != null && PortForwardManager.isRunning(config)) {
+            val running = config != null && PortForwardManager.isRunning(config)
+            status.text = if (running && config != null) {
                 getString(R.string.port_forward_running,
                     if (config.lan) "0.0.0.0" else "127.0.0.1",
                     config.hostPort, config.guestPort)
             } else {
                 getString(R.string.port_forward_stopped)
             }
+            toggle.text = getString(
+                if (running) R.string.port_forward_stop
+                else R.string.port_forward_start)
         }
-        val buttons = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        buttons.addView(Button(this).apply {
-            text = getString(R.string.port_forward_start)
+        // One toggle button: label is the action it will take.
+        toggle = Button(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT)
             setOnClickListener {
-                val config = currentConfig(enabled = true)
-                if (config == null) {
+                val probe = currentConfig(enabled = true)
+                if (probe == null) {
                     toast(R.string.port_forward_invalid)
                     return@setOnClickListener
                 }
-                Thread {
-                    val error = PortForwardManager.start(
-                        this@CloneDetailsActivity, config)
-                    if (error == null) {
-                        PortForwardStore.upsert(this@CloneDetailsActivity, config)
-                    }
-                    runOnUiThread {
-                        if (error != null) {
-                            toast(getString(R.string.port_forward_failed, error))
-                        }
-                        refreshStatus()
-                    }
-                }.start()
-            }
-        })
-        buttons.addView(Button(this).apply {
-            text = getString(R.string.port_forward_stop)
-            layoutParams = LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener {
-                val config = currentConfig(enabled = false)
-                if (config != null) {
+                if (PortForwardManager.isRunning(probe)) {
+                    val config = currentConfig(enabled = false) ?: probe
                     PortForwardManager.stop(config)
                     PortForwardStore.upsert(this@CloneDetailsActivity, config)
+                    refreshStatus()
+                } else {
+                    Thread {
+                        val error = PortForwardManager.start(
+                            this@CloneDetailsActivity, probe)
+                        if (error == null) {
+                            PortForwardStore.upsert(
+                                this@CloneDetailsActivity, probe)
+                        }
+                        runOnUiThread {
+                            if (error != null) {
+                                toast(getString(
+                                    R.string.port_forward_failed, error))
+                            }
+                            refreshStatus()
+                        }
+                    }.start()
                 }
-                refreshStatus()
             }
-        })
-        col.addView(buttons)
+        }
+        col.addView(toggle)
         refreshStatus()
         return card(col)
     }

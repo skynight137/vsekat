@@ -944,9 +944,16 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             }
             Object result = method.invoke(who, args);
             if (id != -1) {
-                boolean remove = !hasNotification
-                        || (flags & Service.STOP_FOREGROUND_REMOVE) != 0;
-                BNotificationManager.get().noteForegroundNotification(id, remove);
+                // Appearing vs cleaning are different events: start
+                // (notification present) only tracks, never cancels;
+                // stopForeground(DETACH) keeps the notification as a
+                // regular one; only STOP_FOREGROUND_REMOVE cleans it.
+                boolean remove = (flags & Service.STOP_FOREGROUND_REMOVE) != 0;
+                try {
+                    BNotificationManager.get().noteForegroundNotification(id, remove);
+                } catch (Throwable ignored) {
+                    // Tracking must never break startForeground itself.
+                }
             }
             return result;
         }
