@@ -30,6 +30,9 @@ f = pathlib.Path(sys.argv[1]); s = f.read_text()
 s = re.sub(r"inline void make_memory_readable.*?\n}\n", "inline void make_memory_readable(void *, size_t) {}\n", s, flags=re.S)
 f.write_text(s)
 EOF
+# Refactor renames not applied to Linux/x64 paths upstream.
+grep -rl 'load_address' "$WORK/Dobby/source" "$WORK/Dobby/builtin-plugin" | xargs sed -i 's/\.load_address/.base/g'
+sed -i 's/a\.start < b\.start/a.start() < b.start()/' "$WORK/Dobby/source/Backend/UserMode/PlatformUtil/Linux/ProcessRuntime.cc"
 # .asm needs C preprocessing (#if/#define); CMake only does that for .S
 for f in "$WORK"/Dobby/source/TrampolineBridge/ClosureTrampolineBridge/x64/*.asm; do mv "$f" "${f%.asm}.S"; done
 sed -i 's|closure_bridge_x64.asm|closure_bridge_x64.S|; s|closure_trampoline_x64.asm|closure_trampoline_x64.S|' "$WORK/Dobby/CMakeLists.txt"
