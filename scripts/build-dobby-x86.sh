@@ -27,10 +27,7 @@ grep -q OSMemory "$WORK/Dobby/source/PlatformUnifiedInterface/platform.h"
 python3 - "$WORK/Dobby/common/os_arch_features.h" <<'EOF'
 import pathlib, re, sys
 f = pathlib.Path(sys.argv[1]); s = f.read_text()
-s = re.sub(r"inline void make_memory_readable.*?
-}
-", "inline void make_memory_readable(void *, size_t) {}
-", s, flags=re.S)
+s = re.sub(r"inline void make_memory_readable.*?\n}\n", "inline void make_memory_readable(void *, size_t) {}\n", s, flags=re.S)
 f.write_text(s)
 EOF
 # .asm needs C preprocessing (#if/#define); CMake only does that for .S
