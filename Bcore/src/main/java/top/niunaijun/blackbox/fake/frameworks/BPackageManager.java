@@ -163,6 +163,10 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
             Intent intent = new Intent(Intent.ACTION_MAIN);
             intent.addCategory(Intent.CATEGORY_LAUNCHER);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // setClassName alone leaves Intent.getPackage() null;
+            // LauncherActivity keys the launch off getPackage() and
+            // finished immediately (Chrome/Lemur live logs).
+            intent.setPackage(packageName);
             intent.setClassName(packageName, className);
             Log.w(TAG, "Launch intent healed from host for " + packageName + " -> " + className);
             return intent;

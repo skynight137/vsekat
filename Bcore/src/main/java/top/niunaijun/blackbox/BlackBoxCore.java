@@ -1833,8 +1833,18 @@ public class BlackBoxCore extends ClientConfiguration {
             
             
             ServiceManager.get();
+            // The registered service is BActivityManagerService, not
+            // the ActivityStack it owns per user space; casting it
+            // directly always failed (live log).
+            Object service = ServiceManager.getService(ServiceManager.ACTIVITY_MANAGER);
+            if (service == null) return false;
+            java.util.Map<?, ?> userSpaces =
+                    top.niunaijun.blackbox.utils.Reflector.with(service).field("mUserSpace").get();
+            if (userSpaces == null) return false;
+            Object userSpace = userSpaces.get(userId);
+            if (userSpace == null) return false;
             top.niunaijun.blackbox.core.system.am.ActivityStack stack =
-                (top.niunaijun.blackbox.core.system.am.ActivityStack) ServiceManager.getService(ServiceManager.ACTIVITY_MANAGER);
+                    top.niunaijun.blackbox.utils.Reflector.with(userSpace).field("mStack").get();
             if (stack == null) return false;
             java.util.Map<Integer, top.niunaijun.blackbox.core.system.am.TaskRecord> tasks =
                     top.niunaijun.blackbox.utils.Reflector.with(stack).field("mTasks").get();

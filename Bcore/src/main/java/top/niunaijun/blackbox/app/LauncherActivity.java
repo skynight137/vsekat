@@ -34,11 +34,15 @@ public class LauncherActivity extends Activity {
             splash.setClass(BlackBoxCore.getContext(), LauncherActivity.class);
             
             splash.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            String packageName = intent.getPackage();
+            if (packageName == null && intent.getComponent() != null) {
+                packageName = intent.getComponent().getPackageName();
+            }
             splash.putExtra(LauncherActivity.KEY_INTENT, intent);
-            splash.putExtra(LauncherActivity.KEY_PKG, intent.getPackage());
+            splash.putExtra(LauncherActivity.KEY_PKG, packageName);
             splash.putExtra(LauncherActivity.KEY_USER_ID, userId);
             BlackBoxCore.getContext().startActivity(splash);
-            Slog.d(TAG, "LauncherActivity.launch() called for package: " + intent.getPackage());
+            Slog.d(TAG, "LauncherActivity.launch() called for package: " + packageName);
             return true;
         } catch (Exception e) {
             Slog.e(TAG, "Error in LauncherActivity.launch()", e);
