@@ -60,8 +60,8 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         try {
             Class<?> activityThread = Class.forName("android.app.ActivityThread");
             Object app = activityThread.getMethod("currentApplication").invoke(null);
-            if (app instanceof Context) {
-                Context base = ((Context) app).getBaseContext();
+            if (app instanceof android.content.ContextWrapper) {
+                Context base = ((android.content.ContextWrapper) app).getBaseContext();
                 if (base != null) {
                     java.lang.reflect.Field cacheField =
                             base.getClass().getDeclaredField("mServiceCache");
