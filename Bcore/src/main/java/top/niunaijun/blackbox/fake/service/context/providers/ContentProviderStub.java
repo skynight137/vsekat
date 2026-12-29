@@ -106,6 +106,9 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
                 if ("call".equals(methodName)) {
                     maybeLogSamsungAccountCall("after", args, result);
                 }
+                if ("query".equals(methodName)) {
+                    logDocumentsQuery(args, result);
+                }
                 return result;
             } catch (Throwable e) {
                 
@@ -151,6 +154,39 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         }
     }
     
+    /**
+     * SAF import size diagnosis: guest file pickers read
+     * OpenableColumns.SIZE from this cursor. Log authority, columns
+     * and row count (never the document name) so a 0-byte import can
+     * be told apart: null cursor (permission), missing _size column,
+     * or a real 0 from the provider (host lacks all-files access).
+     */
+    private void logDocumentsQuery(Object[] args, Object result) {
+        try {
+            if (args == null) return;
+            for (Object arg : args) {
+                if (arg instanceof android.net.Uri) {
+                    String auth = ((android.net.Uri) arg).getAuthority();
+                    if (HostDocumentsProviderPolicy.isHostDocumentsAuthority(auth)) {
+                        if (result instanceof android.database.Cursor) {
+                            android.database.Cursor c =
+                                    (android.database.Cursor) result;
+                            Slog.d(TAG, "documents query auth=" + auth
+                                    + " rows=" + c.getCount()
+                                    + " cols=" + java.util.Arrays.toString(
+                                            c.getColumnNames()));
+                        } else {
+                            Slog.w(TAG, "documents query auth=" + auth
+                                    + " cursor=null");
+                        }
+                    }
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private Object getSafeDefaultValue(String methodName) {
         switch (methodName) {
             case "query":

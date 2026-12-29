@@ -14,6 +14,12 @@
                 android:title="@string/gms_manager"
                 android:summary="@string/jump_gms"/>
 
+        <Preference
+                android:key="all_files_access"
+                android:icon="@drawable/ic_set_general"
+                android:title="@string/all_files_access"
+                android:summary="@string/all_files_access_denied"/>
+
         <SwitchPreferenceCompat
                 app:key="root_hide"
                 app:icon="@drawable/ic_set_shield"

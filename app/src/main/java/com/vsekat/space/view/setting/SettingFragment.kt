@@ -118,6 +118,7 @@ class SettingFragment : PreferenceFragmentCompat() {
 
         initCollapsibleSections()
         initGms()
+        initAllFilesAccess()
 
         initThemeMode()
         initAutoUpdate()
@@ -147,6 +148,53 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
 
         initAboutLinks()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshAllFilesAccessSummary()
+    }
+
+    private fun refreshAllFilesAccessSummary() {
+        val pref = findPreference<Preference>("all_files_access") ?: return
+        val granted = android.os.Build.VERSION.SDK_INT <
+            android.os.Build.VERSION_CODES.R ||
+            android.os.Environment.isExternalStorageManager()
+        pref.summary = getString(
+            if (granted) R.string.all_files_access_granted
+            else R.string.all_files_access_denied
+        )
+    }
+
+    private fun initAllFilesAccess() {
+        refreshAllFilesAccessSummary()
+        findPreference<Preference>("all_files_access")
+            ?.setOnPreferenceClickListener {
+                // All-files access is a special app-op, not a runtime
+                // permission: it can only be granted on this system
+                // screen. Guests share the host uid, so this host
+                // grant is what guest file managers actually use.
+                try {
+                    startActivity(
+                        Intent(
+                            android.provider.Settings
+                                .ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + requireContext().packageName)
+                        )
+                    )
+                } catch (e: Exception) {
+                    try {
+                        startActivity(
+                            Intent(
+                                android.provider.Settings
+                                    .ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION
+                            )
+                        )
+                    } catch (_: Exception) {
+                    }
+                }
+                true
+            }
     }
 
     private fun initHostSigningFallback() {

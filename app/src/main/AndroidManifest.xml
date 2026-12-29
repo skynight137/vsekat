@@ -8,6 +8,16 @@
 
     
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- Guest file managers run under the host uid: the host must hold
+         all-files + media access or guests see empty/0-byte storage.
+         Declared explicitly here (not only via the Bcore library
+         manifest) so the system Files-and-media screen offers the
+         media-only option alongside all-files. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
     <uses-permission android:name="com.samsung.android.samsungaccount.permission.ACCOUNT_MANAGER" />

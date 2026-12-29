@@ -175,6 +175,9 @@
     <string name="host_signing_fallback_dialog_message">Enabling this may attach real host signing/certificate data for certain package checks to improve compatibility on newer Android versions. This can reduce sandbox privacy by exposing host signature information to apps requesting it. Enable only if an app fails to start or shows Google/Meta certificate errors.</string>
     <string name="enable">Enable</string>
     <string name="gms_manager">GMS Manager</string>
+    <string name="all_files_access">All files access</string>
+    <string name="all_files_access_granted">Granted — guest file managers can manage all files</string>
+    <string name="all_files_access_denied">Not granted — tap to allow. Guest file managers need the host grant</string>
     <string name="jump_gms">Go to Gms Manager</string>
     <string name="enable_gms">Enable Service</string>
     <string name="enable_gms_hint">Opening Google services can make youtube and other software that strongly rely on Google play services run normally.</string>
