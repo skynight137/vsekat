@@ -418,7 +418,52 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 return PackageManagerCompat.generateActivityInfo(a, flags, ps.readUserState(userId), userId);
             }
         }
-        return null;
+        return hostActivityInfoFallback(component, userId);
+    }
+
+    /**
+     * definitions_in_split guests (Chrome/Lemur): the healed launch
+     * intent names a real host activity that the virtual package
+     * never indexed, so resolveActivity returned null and launch
+     * died with result -1 (live log 2026-12-30). When the package is
+     * installed in this space and the host knows the activity,
+     * synthesize its info with the virtual applicationInfo instead
+     * of failing resolution.
+     */
+    private ActivityInfo hostActivityInfoFallback(ComponentName component, int userId) {
+        if (component == null || !isInstalled(component.getPackageName(), userId)) {
+            return null;
+        }
+        try {
+            android.content.pm.PackageManager hostPm = BlackBoxCore.getPackageManager();
+            ActivityInfo ai = hostPm.getActivityInfo(component,
+                    PackageManager.MATCH_DISABLED_COMPONENTS);
+            if (ai == null) return null;
+            if (ai.targetActivity != null && !ai.targetActivity.isEmpty()) {
+                ComponentName target = new ComponentName(component.getPackageName(),
+                        SplitComponentMerger.normalizeClassName(
+                                component.getPackageName(), ai.targetActivity));
+                ActivityInfo targetInfo = hostPm.getActivityInfo(target,
+                        PackageManager.MATCH_DISABLED_COMPONENTS);
+                if (targetInfo != null) ai = targetInfo;
+            }
+            synchronized (mPackages) {
+                BPackageSettings ps = mPackages.get(component.getPackageName());
+                if (ps == null) return null;
+                ai.applicationInfo = PackageManagerCompat.generateApplicationInfo(
+                        ps.pkg, 0, ps.readUserState(userId), userId);
+            }
+            ai.packageName = component.getPackageName();
+            ai.processName = fixProcessName(ai.applicationInfo.processName, ai.processName);
+            ai.enabled = true;
+            if (ai.applicationInfo != null) ai.applicationInfo.enabled = true;
+            Slog.w(TAG, "Activity resolved via host fallback: " + component
+                    + " -> " + ai.name + " userId=" + userId);
+            return ai;
+        } catch (Throwable e) {
+            Slog.w(TAG, "Host activity fallback failed for " + component, e);
+            return null;
+        }
     }
 
     @Override
@@ -489,7 +534,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                         a, flags, ps.readUserState(userId), userId);
             }
         }
-        return null;
+        return hostActivityInfoFallback(component, userId);
     }
 
     @Override

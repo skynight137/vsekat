@@ -125,6 +125,9 @@ public class ActivityStack {
             }
         }
         if (resolveInfo == null || resolveInfo.activityInfo == null) {
+            Log.w(TAG, "startActivityLocked unresolved: component=" + intent.getComponent()
+                    + " package=" + intent.getPackage() + " action=" + intent.getAction()
+                    + " userId=" + userId);
             return -1;
         }
         Log.d(TAG, "startActivityLocked : " + resolveInfo.activityInfo);
