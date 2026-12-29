@@ -2,6 +2,7 @@ package top.niunaijun.blackbox.fake.device;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -90,5 +91,28 @@ public class SpoofProfileGeneratorTest {
                 SpoofProfileGenerator.bluetoothMacFromAndroidId("8d865a3a6d7aac86"));
         assertNotEquals(SpoofProfileGenerator.bluetoothMacFromAndroidId("8d865a3a6d7aac86"),
                 SpoofProfileGenerator.wifiMacFromAndroidId("8d865a3a6d7aac86"));
+    }
+
+    @Test
+    public void manualFieldValidators() {
+        assertTrue(SpoofProfileGenerator.isValidMac("02:11:22:33:44:55"));
+        assertTrue(SpoofProfileGenerator.isValidMac("AA:BB:CC:DD:EE:FF"));
+        assertFalse(SpoofProfileGenerator.isValidMac("01:00:5e:00:00:01")); // multicast
+        assertFalse(SpoofProfileGenerator.isValidMac("00:00:00:00:00:00"));
+        assertFalse(SpoofProfileGenerator.isValidMac("02:11:22:33:44"));
+        assertFalse(SpoofProfileGenerator.isValidMac("not-a-mac"));
+        assertEquals("aa:bb:cc:dd:ee:ff",
+                SpoofProfileGenerator.normalizeMac(" AA:BB:CC:DD:EE:FF "));
+        assertTrue(SpoofProfileGenerator.isValidSerial("1A2B3C4D5E6F"));
+        assertFalse(SpoofProfileGenerator.isValidSerial("ab"));
+        assertFalse(SpoofProfileGenerator.isValidSerial("has space123"));
+        assertTrue(SpoofProfileGenerator.isValidFingerprint(
+                "google/oriole/oriole:12/SP1A.210812.015/7679548:user/release-keys"));
+        assertFalse(SpoofProfileGenerator.isValidFingerprint("google/oriole"));
+        assertFalse(SpoofProfileGenerator.isValidFingerprint(""));
+        assertTrue(SpoofProfileGenerator.isValidCodename("dm3qxxx"));
+        assertTrue(SpoofProfileGenerator.isValidCodename("topaz_global"));
+        assertFalse(SpoofProfileGenerator.isValidCodename("has space"));
+        assertFalse(SpoofProfileGenerator.isValidCodename(""));
     }
 }

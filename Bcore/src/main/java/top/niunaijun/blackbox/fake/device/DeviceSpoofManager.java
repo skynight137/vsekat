@@ -103,15 +103,36 @@ public final class DeviceSpoofManager {
                 .commit();
     }
 
-    public static void saveUserProfile(int userId, String manufacturer, String model, String androidId) {
-        // Advanced manual edit: only these three fields change. The rest
-        // stays from the current (generated) profile instead of being
-        // fabricated, so we never invent an incoherent fingerprint.
-        DeviceSpoofProfile current = getProfile(userId);
+    /**
+     * Advanced manual edit: every applied identity field is editable.
+     * Caller validates formats first (isValid* below); values are
+     * normalized here so a hand-typed profile is stored canonically.
+     */
+    public static void saveUserProfile(int userId, DeviceSpoofProfile profile) {
         saveProfile(userId, new DeviceSpoofProfile(
-                normalizeManufacturer(manufacturer), current.brand, normalizeModel(model),
-                current.device, current.product, current.fingerprint, current.serial,
-                normalizeAndroidId(androidId, userId), current.wifiMac, current.bluetoothMac));
+                normalizeManufacturer(profile.manufacturer),
+                profile.brand.trim(), normalizeModel(profile.model),
+                profile.device.trim(), profile.product.trim(),
+                profile.fingerprint.trim(), profile.serial.trim(),
+                normalizeAndroidId(profile.androidId, userId),
+                SpoofProfileGenerator.normalizeMac(profile.wifiMac),
+                SpoofProfileGenerator.normalizeMac(profile.bluetoothMac)));
+    }
+
+    public static boolean isValidMac(String value) {
+        return SpoofProfileGenerator.isValidMac(value);
+    }
+
+    public static boolean isValidSerial(String value) {
+        return SpoofProfileGenerator.isValidSerial(value);
+    }
+
+    public static boolean isValidFingerprint(String value) {
+        return SpoofProfileGenerator.isValidFingerprint(value);
+    }
+
+    public static boolean isValidCodename(String value) {
+        return SpoofProfileGenerator.isValidCodename(value);
     }
 
     public static void resetToDefaults(int userId) {

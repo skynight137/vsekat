@@ -39,67 +39,183 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
         replaceSystemService(Context.CONNECTIVITY_SERVICE);
-        evictCachedConnectivityManager();
+        patchCachedConnectivityManagers(proxyInvocation);
+        Slog.d(TAG, "connectivity proxy installed, sCache="
+                + BRServiceManager.get().sCache().get(Context.CONNECTIVITY_SERVICE)
+                + " proxyService=" + proxyInvocation);
     }
 
     /**
-     * Replacing the ServiceManager cache entry is not enough on its
-     * own: a ConnectivityManager fetched before hook injection (host
-     * code in the stub process) is cached in ContextImpl.mServiceCache
-     * and in ConnectivityManager.sInstance, holding the real
-     * IConnectivityManager Stub$Proxy. Play Store's Cronet init then
-     * called getNetworkInfoForUid with the spoofed virtual uid straight
-     * on the real binder, bypassing this proxy entirely, and
-     * ConnectivityService demanded NETWORK_STACK (crash-loop, live
-     * dev-42 log: hook registered, zero hook invocations, stack shows
-     * Stub$Proxy). Evict cached instances so the next
-     * getSystemService(CONNECTIVITY_SERVICE) rebuilds one over this
-     * proxy binder.
+     * Replacing the ServiceManager cache entry only affects future
+     * lookups. A ConnectivityManager created before injection keeps
+     * the real IConnectivityManager Stub$Proxy in its final mService
+     * field forever, and Play Store Cronet (which captures the CM in
+     * a final field of ConnectivityManagerWrapper, then calls
+     * getNetworkInfo -> getNetworkInfoForUid(network, Process.myUid())
+     * with the spoofed virtual uid) bypassed this proxy entirely:
+     * ConnectivityService sees uid != calling uid and demands
+     * ACCESS_DOWNLOAD_MANAGER/NETWORK_STACK (crash-loop, dev-42 log:
+     * hook registered, zero invocations, Stub$Proxy in stack).
+     *
+     * The dev-48 eviction was a no-op: it read
+     * ActivityThread.currentApplication(), but hooks inject during
+     * attachBaseContext, before mInitialApplication exists, so it
+     * evicted nothing. Now: take contexts that actually exist at
+     * inject time (BlackBoxCore.getContext() is the base ContextImpl
+     * handed to attachBaseContext, plus system context and current
+     * application when present), patch mService of every cached
+     * ConnectivityManager in place (holders of the instance are
+     * fixed too, not just future lookups), and evict the cache entry
+     * so the next getSystemService rebuilds over the proxy binder.
+     * Research: no public BlackBox/VirtualApp fork fixes this exact
+     * crash (NewBlackbox issue #37 is the next blocker class,
+     * ZENINXOP Play fixes are paid-only); VirtualApp lineage patches
+     * service fields in multiple locations, not only sCache.
      */
-    private static void evictCachedConnectivityManager() {
+    private void patchCachedConnectivityManagers(Object proxyInvocation) {
+        java.util.LinkedHashSet<Context> contexts = new java.util.LinkedHashSet<>();
+        try {
+            Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
+            if (host != null) contexts.add(host);
+        } catch (Throwable ignored) {
+        }
         try {
             Class<?> activityThread = Class.forName("android.app.ActivityThread");
-            Object app = activityThread.getMethod("currentApplication").invoke(null);
-            if (app instanceof android.content.ContextWrapper) {
-                Context base = ((android.content.ContextWrapper) app).getBaseContext();
-                if (base != null) {
-                    java.lang.reflect.Field cacheField =
-                            base.getClass().getDeclaredField("mServiceCache");
-                    cacheField.setAccessible(true);
-                    Object[] cache = (Object[]) cacheField.get(base);
-                    if (cache != null) {
-                        for (int i = 0; i < cache.length; i++) {
-                            if (cache[i] instanceof ConnectivityManager) {
-                                cache[i] = null;
-                                Slog.d(TAG, "Evicted cached ConnectivityManager");
-                            }
-                        }
-                    }
-                }
+            Object thread = activityThread.getMethod("currentActivityThread").invoke(null);
+            if (thread != null) {
+                Object system = activityThread.getMethod("getSystemContext").invoke(thread);
+                if (system instanceof Context) contexts.add((Context) system);
             }
+            Object app = activityThread.getMethod("currentApplication").invoke(null);
+            if (app instanceof Context) contexts.add((Context) app);
         } catch (Throwable error) {
-            Slog.w(TAG, "Could not evict cached ConnectivityManager: " + error);
+            Slog.w(TAG, "connectivity context lookup failed: " + error);
+        }
+        int patched = 0;
+        for (Context context : contexts) {
+            patched += patchServiceCacheOf(context, proxyInvocation);
         }
         try {
             java.lang.reflect.Field instanceField =
                     ConnectivityManager.class.getDeclaredField("sInstance");
             instanceField.setAccessible(true);
-            if (instanceField.get(null) != null) {
-                instanceField.set(null, null);
-                Slog.d(TAG, "Cleared ConnectivityManager.sInstance");
+            Object instance = instanceField.get(null);
+            if (instance instanceof ConnectivityManager
+                    && patchManagerService((ConnectivityManager) instance, proxyInvocation)) {
+                patched++;
             }
         } catch (Throwable ignored) {
-            // Field absent on some versions; ContextImpl eviction above
-            // is the load-bearing part.
+            // Field absent on some versions.
+        }
+        Slog.d(TAG, "patched cached ConnectivityManager mService count=" + patched);
+    }
+
+    private int patchServiceCacheOf(Context context, Object proxyInvocation) {
+        int patched = 0;
+        Context current = context;
+        while (current != null) {
+            Object[] cache = serviceCacheOf(current);
+            if (cache != null) {
+                for (int i = 0; i < cache.length; i++) {
+                    if (cache[i] instanceof ConnectivityManager) {
+                        if (patchManagerService(
+                                (ConnectivityManager) cache[i], proxyInvocation)) {
+                            patched++;
+                        }
+                        cache[i] = null;
+                    }
+                }
+                return patched;
+            }
+            current = current instanceof android.content.ContextWrapper
+                    ? ((android.content.ContextWrapper) current).getBaseContext()
+                    : null;
+        }
+        return patched;
+    }
+
+    private static Object[] serviceCacheOf(Context context) {
+        Class<?> clazz = context.getClass();
+        while (clazz != null) {
+            try {
+                java.lang.reflect.Field field = clazz.getDeclaredField("mServiceCache");
+                field.setAccessible(true);
+                Object cache = field.get(context);
+                if (cache instanceof Object[]) return (Object[]) cache;
+            } catch (Throwable ignored) {
+            }
+            clazz = clazz.getSuperclass();
+        }
+        return null;
+    }
+
+    private boolean patchManagerService(ConnectivityManager manager, Object proxyInvocation) {
+        try {
+            java.lang.reflect.Field field =
+                    ConnectivityManager.class.getDeclaredField("mService");
+            field.setAccessible(true);
+            Object before = field.get(manager);
+            if (before == proxyInvocation) return false;
+            try {
+                field.set(manager, proxyInvocation);
+            } catch (Throwable finalField) {
+                // mService is final; some ART versions refuse reflective
+                // writes. Unsafe putObject bypasses the final check.
+                Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
+                java.lang.reflect.Field theUnsafe =
+                        unsafeClass.getDeclaredField("theUnsafe");
+                theUnsafe.setAccessible(true);
+                Object unsafe = theUnsafe.get(null);
+                long offset = (Long) unsafeClass
+                        .getMethod("objectFieldOffset", java.lang.reflect.Field.class)
+                        .invoke(unsafe, field);
+                unsafeClass.getMethod("putObject", Object.class, long.class, Object.class)
+                        .invoke(unsafe, manager, offset, proxyInvocation);
+            }
+            Slog.d(TAG, "patched ConnectivityManager.mService "
+                    + (before == null ? null : before.getClass().getName())
+                    + " -> proxy");
+            return true;
+        } catch (Throwable error) {
+            Slog.w(TAG, "could not patch ConnectivityManager.mService: " + error);
+            return false;
         }
     }
 
     @Override
     public boolean isBadEnv() {
+        try {
+            Object cached = BRServiceManager.get().sCache()
+                    .get(Context.CONNECTIVITY_SERVICE);
+            if (cached != this) return true;
+            // A cached CM whose mService is not our proxy means some
+            // path recreated it around the hook; re-inject to patch.
+            Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
+            if (host != null) {
+                Context current = host;
+                while (current != null) {
+                    Object[] cache = serviceCacheOf(current);
+                    if (cache != null) {
+                        for (Object entry : cache) {
+                            if (entry instanceof ConnectivityManager) {
+                                java.lang.reflect.Field field = ConnectivityManager.class
+                                        .getDeclaredField("mService");
+                                field.setAccessible(true);
+                                if (field.get(entry) != getProxyInvocation()) return true;
+                            }
+                        }
+                        break;
+                    }
+                    current = current instanceof android.content.ContextWrapper
+                            ? ((android.content.ContextWrapper) current).getBaseContext()
+                            : null;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         return false;
     }
 
-    
     private static Object createNetworkInfo(int type, int subType, String typeName, String subTypeName) {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -686,6 +802,48 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
                 Slog.w(TAG, "getNetworkInfoForUid failed, fallback: " + e.getMessage());
             }
             return createNetworkInfo(ConnectivityManager.TYPE_WIFI, 0, "WIFI", "");
+        }
+    }
+
+    @ProxyMethod("getActiveNetworkForUid")
+    public static class GetActiveNetworkForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteUidArg(args, 0, top.niunaijun.blackbox.BlackBoxCore.getHostUid());
+            try {
+                return method.invoke(who, args);
+            } catch (Exception e) {
+                Slog.w(TAG, "getActiveNetworkForUid failed: " + e.getCause());
+                return null;
+            }
+        }
+    }
+
+    @ProxyMethod("isUidNetworkingBlocked")
+    public static class IsUidNetworkingBlocked extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteUidArg(args, 0, top.niunaijun.blackbox.BlackBoxCore.getHostUid());
+            try {
+                Object result = method.invoke(who, args);
+                return result != null ? result : false;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    @ProxyMethod("registerDefaultNetworkCallbackForUid")
+    public static class RegisterDefaultNetworkCallbackForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            rewriteUidArg(args, 0, top.niunaijun.blackbox.BlackBoxCore.getHostUid());
+            try {
+                return method.invoke(who, args);
+            } catch (Exception e) {
+                Slog.w(TAG, "registerDefaultNetworkCallbackForUid failed: " + e.getCause());
+                return 0;
+            }
         }
     }
 

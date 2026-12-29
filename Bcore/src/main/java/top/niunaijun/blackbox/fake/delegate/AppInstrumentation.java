@@ -32,6 +32,7 @@ import top.niunaijun.blackbox.fake.hook.HookManager;
 import top.niunaijun.blackbox.fake.hook.IInjectHook;
 import top.niunaijun.blackbox.fake.service.HCallbackProxy;
 import top.niunaijun.blackbox.fake.service.IActivityClientProxy;
+import top.niunaijun.blackbox.fake.service.IConnectivityManagerProxy;
 import top.niunaijun.blackbox.fake.view.SafeResources;
 import top.niunaijun.blackbox.utils.HackAppUtils;
 import top.niunaijun.blackbox.utils.compat.ActivityCompat;
@@ -113,6 +114,10 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
 
     private void checkHCallback() {
         HookManager.get().checkEnv(HCallbackProxy.class);
+        // Re-assert connectivity proxy before guest code runs: a CM
+        // recreated around the hook keeps the real Stub$Proxy and
+        // Play Store Cronet crashes on getNetworkInfoForUid.
+        HookManager.get().checkEnv(IConnectivityManagerProxy.class);
     }
 
     private void checkActivity(Activity activity) {

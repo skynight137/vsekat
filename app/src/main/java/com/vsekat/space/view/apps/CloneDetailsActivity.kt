@@ -25,6 +25,7 @@ import com.vsekat.space.net.PortForwardManager
 import com.vsekat.space.net.PortForwardStore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
+import top.niunaijun.blackbox.fake.device.DeviceSpoofProfile
 import java.io.File
 import java.util.Locale
 
@@ -43,9 +44,7 @@ class CloneDetailsActivity : AppCompatActivity() {
     private lateinit var storageRows: MutableMap<String, TextView>
     private lateinit var deviceRows: MutableMap<String, TextView>
     private lateinit var advancedSection: LinearLayout
-    private lateinit var manufacturerEdit: EditText
-    private lateinit var modelEdit: EditText
-    private lateinit var androidIdEdit: EditText
+    private val advancedEdits = mutableMapOf<String, EditText>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,11 +167,21 @@ class CloneDetailsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
         }
-        manufacturerEdit = advancedField(
-            advancedSection, R.string.device_spoofing_manufacturer)
-        modelEdit = advancedField(advancedSection, R.string.device_spoofing_model)
-        androidIdEdit = advancedField(
-            advancedSection, R.string.device_spoofing_android_id)
+        // Every applied identity field is manually editable here.
+        for ((key, label) in listOf(
+            "manufacturer" to R.string.device_spoofing_manufacturer,
+            "brand" to R.string.device_spoofing_brand,
+            "model" to R.string.device_spoofing_model,
+            "device" to R.string.device_spoofing_device,
+            "product" to R.string.device_spoofing_product,
+            "fingerprint" to R.string.device_spoofing_fingerprint,
+            "serial" to R.string.device_spoofing_serial,
+            "android_id" to R.string.device_spoofing_android_id,
+            "wifi_mac" to R.string.device_spoofing_wifi_mac,
+            "bluetooth_mac" to R.string.device_spoofing_bluetooth_mac
+        )) {
+            advancedEdits[key] = advancedField(advancedSection, label)
+        }
         advancedSection.addView(Button(this).apply {
             text = getString(R.string.device_spoofing_accept_change)
             setOnClickListener { saveAdvanced() }
@@ -309,25 +318,61 @@ class CloneDetailsActivity : AppCompatActivity() {
     }
 
     private fun fillAdvancedFields() {
-        val profile = DeviceSpoofManager.getProfile(userId)
-        manufacturerEdit.setText(profile.manufacturer)
-        modelEdit.setText(profile.model)
-        androidIdEdit.setText(profile.androidId)
+        val p = DeviceSpoofManager.getProfile(userId)
+        val values = mapOf(
+            "manufacturer" to p.manufacturer, "brand" to p.brand,
+            "model" to p.model, "device" to p.device,
+            "product" to p.product, "fingerprint" to p.fingerprint,
+            "serial" to p.serial, "android_id" to p.androidId,
+            "wifi_mac" to p.wifiMac, "bluetooth_mac" to p.bluetoothMac
+        )
+        for ((key, value) in values) advancedEdits[key]?.setText(value)
     }
 
     private fun saveAdvanced() {
-        val manufacturer = manufacturerEdit.text?.toString().orEmpty().trim()
-        val model = modelEdit.text?.toString().orEmpty().trim()
-        val androidId = androidIdEdit.text?.toString().orEmpty().trim()
+        fun value(key: String) = advancedEdits[key]?.text?.toString().orEmpty().trim()
+        val manufacturer = value("manufacturer")
+        val brand = value("brand")
+        val model = value("model")
+        val device = value("device")
+        val product = value("product")
+        val fingerprint = value("fingerprint")
+        val serial = value("serial")
+        val androidId = value("android_id")
+        val wifiMac = value("wifi_mac")
+        val bluetoothMac = value("bluetooth_mac")
         if (manufacturer.isBlank() || model.isBlank()) {
-            toast(R.string.device_spoofing_fill_required)
-            return
+            toast(R.string.device_spoofing_fill_required); return
+        }
+        for ((label, codename) in listOf(
+            R.string.device_spoofing_brand to brand,
+            R.string.device_spoofing_device to device,
+            R.string.device_spoofing_product to product)) {
+            if (!DeviceSpoofManager.isValidCodename(codename)) {
+                toast(getString(R.string.device_spoofing_invalid_codename,
+                    getString(label))); return
+            }
+        }
+        if (!DeviceSpoofManager.isValidFingerprint(fingerprint)) {
+            toast(R.string.device_spoofing_invalid_fingerprint); return
+        }
+        if (!DeviceSpoofManager.isValidSerial(serial)) {
+            toast(R.string.device_spoofing_invalid_serial); return
         }
         if (!DeviceSpoofManager.isValidAndroidId(androidId)) {
-            toast(R.string.device_spoofing_invalid_android_id)
-            return
+            toast(R.string.device_spoofing_invalid_android_id); return
         }
-        DeviceSpoofManager.saveUserProfile(userId, manufacturer, model, androidId)
+        if (!DeviceSpoofManager.isValidMac(wifiMac)) {
+            toast(getString(R.string.device_spoofing_invalid_mac,
+                getString(R.string.device_spoofing_wifi_mac))); return
+        }
+        if (!DeviceSpoofManager.isValidMac(bluetoothMac)) {
+            toast(getString(R.string.device_spoofing_invalid_mac,
+                getString(R.string.device_spoofing_bluetooth_mac))); return
+        }
+        DeviceSpoofManager.saveUserProfile(userId, DeviceSpoofProfile(
+            manufacturer, brand, model, device, product, fingerprint,
+            serial, androidId, wifiMac, bluetoothMac))
         refreshDeviceInfo()
         fillAdvancedFields()
         toast(R.string.device_spoofing_saved)
@@ -352,6 +397,7 @@ class CloneDetailsActivity : AppCompatActivity() {
         val text = listOf(
             "Space: $userId",
             "Model: ${profile.manufacturer} ${profile.model}",
+            "Brand/Device/Product: ${profile.brand}/${profile.device}/${profile.product}",
             "Fingerprint: ${profile.fingerprint}",
             "Android Id: ${profile.androidId}",
             "Serial: ${profile.serial}",

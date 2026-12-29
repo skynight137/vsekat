@@ -106,6 +106,41 @@ public final class SpoofProfileGenerator {
         return sb.toString();
     }
 
+    /** MAC xx:xx:xx:xx:xx:xx, unicast, not all-zero/broadcast. */
+    public static boolean isValidMac(String value) {
+        if (value == null || !value.trim().matches("(?i)([0-9a-f]{2}:){5}[0-9a-f]{2}")) {
+            return false;
+        }
+        String[] parts = value.trim().split(":");
+        int first = Integer.parseInt(parts[0], 16);
+        if ((first & 1) != 0) return false; // multicast bit
+        boolean allZero = true;
+        for (String part : parts) {
+            if (!part.equalsIgnoreCase("00")) allZero = false;
+        }
+        return !allZero;
+    }
+
+    public static String normalizeMac(String value) {
+        return value == null ? null : value.trim().toLowerCase(java.util.Locale.US);
+    }
+
+    /** Serial as Build.getSerial() surfaces it: short alphanumeric. */
+    public static boolean isValidSerial(String value) {
+        return value != null && value.trim().matches("[A-Za-z0-9]{4,20}");
+    }
+
+    /** brand/product/device:release/id/incremental:type/tags */
+    public static boolean isValidFingerprint(String value) {
+        return value != null && value.trim().matches(
+                "[^/\\s:]+/[^/\\s:]+/[^/\\s:]+:[^/\\s:]+/[^/\\s:]+/[^/\\s:]+:[^/\\s:]+/[^/\\s:]+");
+    }
+
+    /** brand/device/product codename token. */
+    public static boolean isValidCodename(String value) {
+        return value != null && value.trim().matches("[A-Za-z0-9._-]{1,32}");
+    }
+
     public static String randomSerial(SecureRandom random) {
         final char[] alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
         StringBuilder sb = new StringBuilder(12);
