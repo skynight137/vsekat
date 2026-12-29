@@ -66,8 +66,11 @@ for upstream attribution and history.
 - Add App picker filter All / User / System (search combines with
   the filter); System is bundled apps (FLAG_SYSTEM or
   FLAG_UPDATED_SYSTEM_APP, or a system-partition source), so updated
-  bundled Chrome appears under System/All and not User; system apps
-  without a launcher stay hidden
+  bundled Chrome appears under System/All and not User. System is a
+  complete index: every bundled package is listed alphabetically with
+  its package name, including non-launcher and disabled components
+  (Analytics, WebView, Setup, shared libraries); no launcher or ABI
+  requirement hides a system package
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs

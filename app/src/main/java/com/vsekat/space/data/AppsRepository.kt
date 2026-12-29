@@ -1,6 +1,8 @@
 package com.vsekat.space.data
 
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.ContentResolver
 import android.net.Uri
 import android.util.Log
@@ -86,8 +88,16 @@ class AppsRepository {
     fun previewInstallList() {
         try {
             synchronized(mInstalledList) {
+                // QUERY_ALL_PACKAGES (manifest) lifts Android 11+
+                // package-visibility filtering; MATCH_DISABLED_COMPONENTS
+                // keeps disabled bundled packages in the System index.
+                val queryFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    PackageManager.MATCH_DISABLED_COMPONENTS
+                } else {
+                    0
+                }
                 val installedApplications: List<ApplicationInfo> =
-                        BlackBoxCore.getPackageManager().getInstalledApplications(0)
+                        BlackBoxCore.getPackageManager().getInstalledApplications(queryFlags)
                 val installedList = mutableListOf<AppInfo>()
                 val foundDiagnosticPackages = mutableSetOf<String>()
 
@@ -112,18 +122,6 @@ class AppsRepository {
                                 installedApplication.flags,
                                 installedApplication.sourceDir
                         )
-                        if (!AppClassification.shouldShowInPicker(
-                                        isSystemApp,
-                                        BlackBoxCore.getPackageManager()
-                                                .getLaunchIntentForPackage(packageName) != null
-                                )) {
-                            // System apps without a launcher are not
-                            // clonable guests; updated system apps with
-                            // a launcher (e.g. Chrome) must show under
-                            // the System filter.
-                            continue
-                        }
-
                         val abiSupported = AbiUtils.isSupportPackage(
                                 file,
                                 installedApplication.splitSourceDirs
@@ -136,7 +134,9 @@ class AppsRepository {
                                             "baseApkExists=${file.isFile}, baseApkReadable=${file.canRead()}"
                             )
                         }
-                        if (!abiSupported) {
+                        // System index is complete: ABI support gates
+                        // user apps only, never hides a bundled package.
+                        if (!abiSupported && !isSystemApp) {
                             if (diagnose) {
                                 Log.w(TAG, "Installed-app picker excluded $packageName: ABI check failed")
                             }
@@ -186,6 +186,10 @@ class AppsRepository {
                             "Installed-app picker: host PackageManager did not return $packageName"
                     )
                 }
+                installedList.sortWith(
+                        compareBy<AppInfo> { it.name.lowercase() }
+                                .thenBy { it.packageName }
+                )
                 this.mInstalledList.clear()
                 this.mInstalledList.addAll(installedList)
             }

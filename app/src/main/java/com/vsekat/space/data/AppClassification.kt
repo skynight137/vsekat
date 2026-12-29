@@ -34,10 +34,10 @@ object AppClassification {
         return systemPartitionPrefixes.any { dir.startsWith(it) }
     }
 
-    /** System apps without a launcher are not clonable guests. */
-    fun shouldShowInPicker(isSystemApp: Boolean, hasLauncher: Boolean): Boolean =
-            !isSystemApp || hasLauncher
-
+    // No launcher requirement: the System index lists every bundled
+    // package, including non-launcher components (Analytics, WebView,
+    // Setup, shared libraries), matching ParallelX. Cloning one may
+    // still fail honestly at install/launch time.
     fun matchesFilter(filter: Int, isSystemApp: Boolean): Boolean = when (filter) {
         FILTER_USER -> !isSystemApp
         FILTER_SYSTEM -> isSystemApp

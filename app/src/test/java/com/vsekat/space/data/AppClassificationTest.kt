@@ -40,9 +40,13 @@ class AppClassificationTest {
     }
 
     @Test
-    fun systemAppWithoutLauncherStaysHidden() {
-        assertFalse(AppClassification.shouldShowInPicker(isSystemApp = true, hasLauncher = false))
-        assertTrue(AppClassification.shouldShowInPicker(isSystemApp = true, hasLauncher = true))
-        assertTrue(AppClassification.shouldShowInPicker(isSystemApp = false, hasLauncher = false))
+    fun systemPackageWithoutLauncherIsIndexed() {
+        // Analytics/WebView/Setup-style bundled packages have no
+        // launcher; ParallelX System lists them, so must we.
+        val isSystem = AppClassification.isSystemApp(
+                ApplicationInfo.FLAG_SYSTEM, "/product/app/Analytics/Analytics.apk")
+        assertTrue(AppClassification.matchesFilter(AppClassification.FILTER_SYSTEM, isSystem))
+        assertTrue(AppClassification.matchesFilter(AppClassification.FILTER_ALL, isSystem))
+        assertFalse(AppClassification.matchesFilter(AppClassification.FILTER_USER, isSystem))
     }
 }
