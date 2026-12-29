@@ -60,4 +60,19 @@ public class SpoofProfileGeneratorTest {
         assertNotEquals(SpoofProfileGenerator.randomAndroidId(random),
                 SpoofProfileGenerator.randomAndroidId(random));
     }
+
+    @Test
+    public void wifiMacIsLocallyAdministeredUnicastAndPerProfile() {
+        SecureRandom random = new SecureRandom();
+        String mac = SpoofProfileGenerator.randomWifiMac(random);
+        assertTrue(mac, mac.matches("([0-9a-f]{2}:){5}[0-9a-f]{2}"));
+        int first = Integer.parseInt(mac.substring(0, 2), 16);
+        assertEquals(0x02, first & 0x03);
+        assertNotEquals(mac, SpoofProfileGenerator.randomWifiMac(random));
+        // Default is stable per space (derived from Android ID).
+        assertEquals(SpoofProfileGenerator.wifiMacFromAndroidId("8d865a3a6d7aac86"),
+                SpoofProfileGenerator.wifiMacFromAndroidId("8d865a3a6d7aac86"));
+        assertNotEquals(SpoofProfileGenerator.wifiMacFromAndroidId("8d865a3a6d7aac86"),
+                SpoofProfileGenerator.wifiMacFromAndroidId("1111111111111111"));
+    }
 }

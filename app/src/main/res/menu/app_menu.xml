@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <item android:id="@+id/app_details" android:title="@string/clone_details_title"/>
+
     <item android:id="@+id/app_clear_cache" android:title="@string/app_clear_cache"/>
 
     <item android:id="@+id/app_clear" android:title="@string/app_clear"/>

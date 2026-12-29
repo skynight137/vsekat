@@ -10,6 +10,8 @@ import black.android.net.wifi.BRIWifiManagerStub;
 import black.android.net.wifi.BRWifiInfo;
 import black.android.net.wifi.BRWifiSsid;
 import black.android.os.BRServiceManager;
+import top.niunaijun.blackbox.app.BActivityThread;
+import top.niunaijun.blackbox.fake.device.DeviceSpoofManager;
 import top.niunaijun.blackbox.fake.hook.BinderInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
 import top.niunaijun.blackbox.fake.hook.ProxyMethod;
@@ -43,8 +45,12 @@ public class IWifiManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             WifiInfo wifiInfo = (WifiInfo) method.invoke(who, args);
-            BRWifiInfo.get(wifiInfo)._set_mBSSID("ac:62:5a:82:65:c4");
-            BRWifiInfo.get(wifiInfo)._set_mMacAddress("ac:62:5a:82:65:c4");
+            // Per-space WiFi MAC from this space's spoofing
+            // profile (was one hardcoded MAC for every space).
+            String wifiMac = DeviceSpoofManager
+                    .getProfile(BActivityThread.getUserId()).wifiMac;
+            BRWifiInfo.get(wifiInfo)._set_mBSSID(wifiMac);
+            BRWifiInfo.get(wifiInfo)._set_mMacAddress(wifiMac);
             BRWifiInfo.get(wifiInfo)._set_mWifiSsid(BRWifiSsid.get().createFromAsciiEncoded("VSekat_Wifi"));
             return wifiInfo;
         }

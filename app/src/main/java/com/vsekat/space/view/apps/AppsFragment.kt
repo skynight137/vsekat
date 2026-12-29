@@ -407,6 +407,13 @@ class AppsFragment : Fragment() {
                         it.setOnMenuItemClickListener { item ->
                             try {
                                 when (item.itemId) {
+                                    R.id.app_details -> {
+                                        CloneDetailsActivity.start(
+                                            requireContext(), data.packageName,
+                                            userID, data.name
+                                        )
+                                    }
+
                                     R.id.app_remove -> {
                                         if (data.isXpModule) {
                                             toast(R.string.uninstall_module_toast)

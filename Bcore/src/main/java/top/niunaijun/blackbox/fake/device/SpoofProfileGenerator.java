@@ -45,7 +45,7 @@ public final class SpoofProfileGenerator {
         Preset p = PRESETS.get(random.nextInt(PRESETS.size()));
         return new DeviceSpoofProfile(
                 p.manufacturer, p.brand, p.model, p.device, p.product, p.fingerprint,
-                randomSerial(random), randomAndroidId(random));
+                randomSerial(random), randomAndroidId(random), randomWifiMac(random));
     }
 
     public static String randomAndroidId(SecureRandom random) {
@@ -59,6 +59,36 @@ public final class SpoofProfileGenerator {
             hex[i * 2 + 1] = alphabet[v & 0x0f];
         }
         return new String(hex);
+    }
+
+    /** Locally-administered unicast MAC, fresh per generate. */
+    public static String randomWifiMac(SecureRandom random) {
+        byte[] bytes = new byte[6];
+        random.nextBytes(bytes);
+        bytes[0] = (byte) ((bytes[0] & 0xfc) | 0x02);
+        return formatMac(bytes);
+    }
+
+    /** Stable per-space default MAC derived from the Android ID. */
+    public static String wifiMacFromAndroidId(String androidId) {
+        byte[] bytes = new byte[6];
+        String hex = androidId == null ? "" : androidId;
+        for (int i = 0; i < 6; i++) {
+            int hi = i * 2 < hex.length() ? Character.digit(hex.charAt(i * 2), 16) : 0;
+            int lo = i * 2 + 1 < hex.length() ? Character.digit(hex.charAt(i * 2 + 1), 16) : 0;
+            bytes[i] = (byte) (((hi < 0 ? 0 : hi) << 4) | (lo < 0 ? 0 : lo));
+        }
+        bytes[0] = (byte) ((bytes[0] & 0xfc) | 0x02);
+        return formatMac(bytes);
+    }
+
+    private static String formatMac(byte[] bytes) {
+        StringBuilder sb = new StringBuilder(17);
+        for (int i = 0; i < bytes.length; i++) {
+            if (i > 0) sb.append(':');
+            sb.append(String.format(java.util.Locale.US, "%02x", bytes[i] & 0xff));
+        }
+        return sb.toString();
     }
 
     public static String randomSerial(SecureRandom random) {

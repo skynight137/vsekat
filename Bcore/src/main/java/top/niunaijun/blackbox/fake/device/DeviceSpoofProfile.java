@@ -9,6 +9,7 @@ public class DeviceSpoofProfile {
     public final String fingerprint;
     public final String serial;
     public final String androidId;
+    public final String wifiMac;
 
     public DeviceSpoofProfile(
             String manufacturer,
@@ -18,7 +19,8 @@ public class DeviceSpoofProfile {
             String product,
             String fingerprint,
             String serial,
-            String androidId
+            String androidId,
+            String wifiMac
     ) {
         this.manufacturer = manufacturer;
         this.brand = brand;
@@ -28,5 +30,6 @@ public class DeviceSpoofProfile {
         this.fingerprint = fingerprint;
         this.serial = serial;
         this.androidId = androidId;
+        this.wifiMac = wifiMac;
     }
 }

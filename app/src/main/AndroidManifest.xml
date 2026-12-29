@@ -47,6 +47,9 @@
             </intent-filter>
         </activity>
         <activity android:name=".view.setting.SettingActivity" />
+        <activity
+            android:name=".view.apps.CloneDetailsActivity"
+            android:exported="false" />
         <activity android:name=".view.gms.GmsManagerActivity" />
         <activity android:name=".view.setting.DiagnosticsActivity" />
         <activity

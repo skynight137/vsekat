@@ -217,7 +217,11 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         }
     }
 
-    private void runDeletionStep(String name, int userId, Runnable step) {
+    private interface DeletionStep {
+        void run() throws Exception;
+    }
+
+    private void runDeletionStep(String name, int userId, DeletionStep step) {
         try {
             step.run();
         } catch (Throwable error) {
