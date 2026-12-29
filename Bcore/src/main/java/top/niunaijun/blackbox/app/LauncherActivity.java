@@ -6,6 +6,9 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
@@ -27,6 +30,20 @@ public class LauncherActivity extends Activity {
     public static final String KEY_PKG = "launch_pkg";
     public static final String KEY_USER_ID = "launch_user_id";
     private boolean isRunning = false;
+    // A guest that never takes the foreground (crash-loop in
+    // Application.onCreate, hung binder dispatch) left this splash
+    // up forever with no diagnostic line. The watchdog only fires
+    // while the splash itself is still resumed; a slow guest that
+    // reached its own activity pauses us and cancels it.
+    static final long LAUNCH_WATCHDOG_MS = 25_000L;
+    private final Handler watchdogHandler = new Handler(Looper.getMainLooper());
+    private Runnable watchdog;
+    private volatile boolean launchDispatched;
+    private long launchStartMs;
+
+    static boolean shouldFireWatchdog(boolean paused, boolean finishing) {
+        return !paused && !finishing;
+    }
 
     public static boolean launch(Intent intent, int userId) {
         try {
@@ -130,6 +147,8 @@ public class LauncherActivity extends Activity {
             }
             
             
+            launchStartMs = SystemClock.elapsedRealtime();
+            scheduleWatchdog(launchIntent, packageName, userId);
             launchAppAsync(launchIntent, packageName, userId);
             
         } catch (Exception e) {
@@ -191,6 +210,7 @@ public class LauncherActivity extends Activity {
                 
                 
                 int result = BlackBoxCore.getBActivityManager().startActivityWithResult(launchIntent, userId);
+                launchDispatched = true;
                 if (result == BActivityManager.RESULT_LAUNCH_OUTCOME_UNKNOWN) {
                     Slog.w(TAG, "Could not confirm whether guest app opened: " + packageName);
                     runOnUiThread(() -> {
@@ -225,10 +245,37 @@ public class LauncherActivity extends Activity {
         }, "AppLaunchThread").start();
     }
 
+    private void scheduleWatchdog(final Intent launchIntent, final String packageName,
+                                  final int userId) {
+        watchdog = () -> {
+            if (!shouldFireWatchdog(isRunning, isFinishing())) return;
+            long elapsed = SystemClock.elapsedRealtime() - launchStartMs;
+            Slog.e(TAG, "Guest launch stuck: package=" + packageName
+                    + " userId=" + userId
+                    + " component=" + launchIntent.getComponent()
+                    + " dispatched=" + launchDispatched
+                    + " elapsedMs=" + elapsed
+                    + " splash still foreground, guest never took foreground");
+            Toast.makeText(LauncherActivity.this,
+                    packageName + " did not open (stuck loading). "
+                            + "Use Diagnostics > Record logs while opening it.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+        };
+        watchdogHandler.postDelayed(watchdog, LAUNCH_WATCHDOG_MS);
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
         isRunning = true;
+        if (watchdog != null) watchdogHandler.removeCallbacks(watchdog);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (watchdog != null) watchdogHandler.removeCallbacks(watchdog);
+        super.onDestroy();
     }
 
     @Override

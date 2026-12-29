@@ -182,7 +182,15 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         requireInstalledPackage(componentName.getPackageName(), userId);
         synchronized (mPackages) {
             if (!componentExists(componentName)) {
-                throw new IllegalArgumentException("Unknown component " + componentName);
+                // Host PackageManager answers DEFAULT for a component
+                // that is not declared in an installed package; guests
+                // probe optional components this way (Chromium
+                // DeveloperModeUtils checks DeveloperModeState during
+                // WebView init). Throwing here crash-looped Mi Browser
+                // in Application.onCreate (live log 2026-12-30).
+                // setComponentEnabledSetting stays strict.
+                Slog.w(TAG, "getComponentEnabledSetting unknown component "
+                        + componentName + ", returning stored/default state");
             }
         }
         return mEnabledSettings.getComponentState(componentName, userId);

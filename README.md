@@ -106,7 +106,10 @@ for upstream attribution and history.
   captures only the window between start and stop while you reproduce
   an issue in a guest — no stale historical dump; **Diagnostic logs**
   lists saved reports (time, kind, size) to view, share, or delete
-  one/all
+  one/all. A guest that never takes the foreground no longer leaves
+  the launch splash stuck forever: after 25 s it logs
+  `Guest launch stuck` (package/user/component/dispatched/elapsed)
+  and returns with a toast pointing at Record logs
 - Daemon (Settings): a foreground service that keeps the VSekat
   core process active in the background so guests stay reachable.
   It is **not** a wake lock and does not hold the CPU awake
