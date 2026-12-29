@@ -157,9 +157,16 @@ class MainActivity : LoadingActivity() {
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 
-                if (!android.os.Environment.isExternalStorageManager()) {
-                    Log.w(TAG, "MANAGE_EXTERNAL_STORAGE permission not granted")
-                    showStoragePermissionDialog()
+                val granted = android.os.Environment.isExternalStorageManager()
+                Log.i(TAG, "All files access granted=$granted")
+                if (!granted) {
+                    // Special access, not a runtime dialog: prompt on launch
+                    // (awal) with explanation, snooze 3 days after Later.
+                    val prefs = getSharedPreferences("storage_prompt", MODE_PRIVATE)
+                    val snoozeUntil = prefs.getLong("snooze_until", 0L)
+                    if (System.currentTimeMillis() >= snoozeUntil) {
+                        showStoragePermissionDialog()
+                    }
                 }
             } else {
                 
@@ -227,7 +234,11 @@ class MainActivity : LoadingActivity() {
                                 "This app needs 'All Files Access' permission to properly run sandboxed apps. Without this permission, some apps may not work correctly.\n\nPlease grant permission in the next screen."
                 )
                 positiveButton(text = "Grant Permission") { openAllFilesAccessSettings() }
-                negativeButton(text = "Later") { Log.w(TAG, "User postponed storage permission") }
+                negativeButton(text = "Later") {
+                    getSharedPreferences("storage_prompt", MODE_PRIVATE).edit {
+                        putLong("snooze_until", System.currentTimeMillis() + 3L * 24 * 3600 * 1000)
+                    }
+                }
                 cancelable(false)
             }
         } catch (e: Exception) {

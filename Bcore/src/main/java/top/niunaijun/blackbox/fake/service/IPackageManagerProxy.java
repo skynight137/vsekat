@@ -227,7 +227,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         }
 
         private Object createFakeInstallSourceInfo() {
-            // Privacy-first: never leak host installer / store identity. Return an object with null fields.
+            // Consistent with getInstallerPackageName (vending): PairIP-wrapped
+            // guests read InstallSourceInfo during Application creation and
+            // refuse to instantiate (makeApplication null -> plain Application
+            // -> ClassCast crash-loop) when installing package is null.
             try {
                 Class<?> cls = Class.forName("android.content.pm.InstallSourceInfo");
                 Constructor<?>[] ctors = cls.getDeclaredConstructors();
@@ -242,7 +245,7 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                         for (int i = 0; i < types.length; i++) {
                             Class<?> t = types[i];
                             if (t == String.class) {
-                                params[i] = null;
+                                params[i] = "com.android.vending";
                             } else if (t == int.class || t == Integer.class) {
                                 params[i] = 0;
                             } else if (t == boolean.class || t == Boolean.class) {

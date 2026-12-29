@@ -225,6 +225,16 @@ install over each other; local fallback is 0.1.0 / 100.
   (stub class names are load-bearing); only the app identity was
   rebranded to `com.vsekat.space` / gallery stub `com.vsekat.gallery`.
 
+- All-files access is special access, not a runtime permission:
+  VSekat declares `MANAGE_EXTERNAL_STORAGE`, prompts on launch with an
+  explanation (Later snoozes 3 days), and opens the system
+  `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` screen; status is also
+  in Settings. Guests share the host uid, so the host grant decides.
+- Guest install source is reported consistently as Play Store
+  (`com.android.vending`) in both `getInstallerPackageName` and
+  `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)
+  refuse to create their Application when the install source is null.
+
 ## Docs rule
 
 Every update syncs the docs in the same change: README features/gaps,
