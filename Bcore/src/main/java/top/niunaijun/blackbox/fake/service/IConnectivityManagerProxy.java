@@ -39,6 +39,59 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
         replaceSystemService(Context.CONNECTIVITY_SERVICE);
+        evictCachedConnectivityManager();
+    }
+
+    /**
+     * Replacing the ServiceManager cache entry is not enough on its
+     * own: a ConnectivityManager fetched before hook injection (host
+     * code in the stub process) is cached in ContextImpl.mServiceCache
+     * and in ConnectivityManager.sInstance, holding the real
+     * IConnectivityManager Stub$Proxy. Play Store's Cronet init then
+     * called getNetworkInfoForUid with the spoofed virtual uid straight
+     * on the real binder, bypassing this proxy entirely, and
+     * ConnectivityService demanded NETWORK_STACK (crash-loop, live
+     * dev-42 log: hook registered, zero hook invocations, stack shows
+     * Stub$Proxy). Evict cached instances so the next
+     * getSystemService(CONNECTIVITY_SERVICE) rebuilds one over this
+     * proxy binder.
+     */
+    private static void evictCachedConnectivityManager() {
+        try {
+            Class<?> activityThread = Class.forName("android.app.ActivityThread");
+            Object app = activityThread.getMethod("currentApplication").invoke(null);
+            if (app instanceof Context) {
+                Context base = ((Context) app).getBaseContext();
+                if (base != null) {
+                    java.lang.reflect.Field cacheField =
+                            base.getClass().getDeclaredField("mServiceCache");
+                    cacheField.setAccessible(true);
+                    Object[] cache = (Object[]) cacheField.get(base);
+                    if (cache != null) {
+                        for (int i = 0; i < cache.length; i++) {
+                            if (cache[i] instanceof ConnectivityManager) {
+                                cache[i] = null;
+                                Slog.d(TAG, "Evicted cached ConnectivityManager");
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable error) {
+            Slog.w(TAG, "Could not evict cached ConnectivityManager: " + error);
+        }
+        try {
+            java.lang.reflect.Field instanceField =
+                    ConnectivityManager.class.getDeclaredField("sInstance");
+            instanceField.setAccessible(true);
+            if (instanceField.get(null) != null) {
+                instanceField.set(null, null);
+                Slog.d(TAG, "Cleared ConnectivityManager.sInstance");
+            }
+        } catch (Throwable ignored) {
+            // Field absent on some versions; ContextImpl eviction above
+            // is the load-bearing part.
+        }
     }
 
     @Override
@@ -604,7 +657,11 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
      * their virtual uid; ConnectivityService then demands
      * ACCESS_DOWNLOAD_MANAGER/NETWORK_STACK and throws
      * SecurityException (Play Store Cronet init crash-loop).
-     * Rewrite the uid argument to the real host uid.
+     * Rewrite the uid argument to the real host uid. Must be
+     * BlackBoxCore.getHostUid() (captured before uid spoofing), not
+     * Process.myUid(): inside the guest that returns the spoofed
+     * virtual uid, i.e. the same value Cronet already passed, so the
+     * dev-28 rewrite was a no-op even when the hook fired.
      */
     static void rewriteUidArg(Object[] args, int index, int hostUid) {
         if (args != null && index >= 0 && index < args.length
@@ -617,8 +674,11 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class GetNetworkInfoForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            // (int networkType, int uid, boolean ignoreBlocked)
-            rewriteUidArg(args, 1, android.os.Process.myUid());
+            // (Network network, int uid, boolean ignoreBlocked); Cronet
+            // passes Process.myUid(), which is the spoofed virtual uid.
+            Slog.d(TAG, "getNetworkInfoForUid intercepted, uid arg="
+                    + (args != null && args.length > 1 ? args[1] : null));
+            rewriteUidArg(args, 1, top.niunaijun.blackbox.BlackBoxCore.getHostUid());
             try {
                 Object result = method.invoke(who, args);
                 if (result != null) return result;
@@ -633,7 +693,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class IsActiveNetworkMeteredForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            rewriteUidArg(args, 0, android.os.Process.myUid());
+            rewriteUidArg(args, 0, top.niunaijun.blackbox.BlackBoxCore.getHostUid());
             try {
                 Object result = method.invoke(who, args);
                 if (result != null) return result;
@@ -648,7 +708,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public static class GetActiveNetworkInfoForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            rewriteUidArg(args, 0, android.os.Process.myUid());
+            rewriteUidArg(args, 0, top.niunaijun.blackbox.BlackBoxCore.getHostUid());
             try {
                 
                 Object result = method.invoke(who, args);
