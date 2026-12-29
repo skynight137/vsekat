@@ -248,7 +248,13 @@ public class BzFileUtils {
         }
 
         int deleted = 0;
+        // Large guests leave read-only dirs/files; without write+execute
+        // on a directory its children cannot be removed and clear-data
+        // failed with result -1. Symlinked dirs are unlinked below,
+        // never descended into.
+        dir.setWritable(true);
         if (dir.isDirectory() && !isDirectorySymlinkQuietly(dir)) {
+            dir.setExecutable(true);
             File[] files = dir.listFiles();
             if (files != null) {
                 for (File child : files) {
@@ -257,6 +263,11 @@ public class BzFileUtils {
             }
         }
 
+        File parent = dir.getAbsoluteFile().getParentFile();
+        if (parent != null) {
+            parent.setWritable(true);
+            parent.setExecutable(true);
+        }
         if (dir.delete()) {
             deleted++;
         }

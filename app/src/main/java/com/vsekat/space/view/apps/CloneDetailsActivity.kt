@@ -6,7 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -35,6 +37,10 @@ class CloneDetailsActivity : AppCompatActivity() {
     private var userId: Int = 0
     private lateinit var storageRows: MutableMap<String, TextView>
     private lateinit var deviceRows: MutableMap<String, TextView>
+    private lateinit var advancedSection: LinearLayout
+    private lateinit var manufacturerEdit: EditText
+    private lateinit var modelEdit: EditText
+    private lateinit var androidIdEdit: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -150,18 +156,74 @@ class CloneDetailsActivity : AppCompatActivity() {
             }
         })
         col.addView(buttons)
+        // Advanced manual edit inline, right below Device Info — no jump
+        // to the old Spoofing screen (removed; this is the only path).
+        advancedSection = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        manufacturerEdit = advancedField(
+            advancedSection, R.string.device_spoofing_manufacturer)
+        modelEdit = advancedField(advancedSection, R.string.device_spoofing_model)
+        androidIdEdit = advancedField(
+            advancedSection, R.string.device_spoofing_android_id)
+        advancedSection.addView(Button(this).apply {
+            text = getString(R.string.device_spoofing_accept_change)
+            setOnClickListener { saveAdvanced() }
+        })
         col.addView(Button(this).apply {
             text = getString(R.string.clone_details_advanced)
             setOnClickListener {
-                com.vsekat.space.view.spoof.DeviceSpoofingActivity.start(
-                    this@CloneDetailsActivity, userId)
+                val show = advancedSection.visibility != View.VISIBLE
+                advancedSection.visibility = if (show) View.VISIBLE else View.GONE
+                if (show) fillAdvancedFields()
             }
         })
+        col.addView(advancedSection)
         col.addView(Button(this).apply {
             text = getString(R.string.clone_details_copy)
             setOnClickListener { copyDeviceInfo() }
         })
         return card(col)
+    }
+
+    private fun advancedField(parent: LinearLayout, labelRes: Int): EditText {
+        parent.addView(text(getString(labelRes), 12f).apply {
+            setPadding(0, dp(12), 0, 0)
+        })
+        val edit = EditText(this).apply {
+            setSingleLine(true)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        parent.addView(edit)
+        return edit
+    }
+
+    private fun fillAdvancedFields() {
+        val profile = DeviceSpoofManager.getProfile(userId)
+        manufacturerEdit.setText(profile.manufacturer)
+        modelEdit.setText(profile.model)
+        androidIdEdit.setText(profile.androidId)
+    }
+
+    private fun saveAdvanced() {
+        val manufacturer = manufacturerEdit.text?.toString().orEmpty().trim()
+        val model = modelEdit.text?.toString().orEmpty().trim()
+        val androidId = androidIdEdit.text?.toString().orEmpty().trim()
+        if (manufacturer.isBlank() || model.isBlank()) {
+            toast(R.string.device_spoofing_fill_required)
+            return
+        }
+        if (!DeviceSpoofManager.isValidAndroidId(androidId)) {
+            toast(R.string.device_spoofing_invalid_android_id)
+            return
+        }
+        DeviceSpoofManager.saveUserProfile(userId, manufacturer, model, androidId)
+        refreshDeviceInfo()
+        fillAdvancedFields()
+        toast(R.string.device_spoofing_saved)
     }
 
     private fun refreshDeviceInfo() {
@@ -172,6 +234,10 @@ class CloneDetailsActivity : AppCompatActivity() {
         deviceRows["serial"]?.text = profile.serial
         deviceRows["wifi_mac"]?.text = profile.wifiMac
         deviceRows["bluetooth_mac"]?.text = profile.bluetoothMac
+        if (::advancedSection.isInitialized
+            && advancedSection.visibility == View.VISIBLE) {
+            fillAdvancedFields()
+        }
     }
 
     private fun copyDeviceInfo() {

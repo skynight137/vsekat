@@ -44,8 +44,10 @@ for upstream attribution and history.
   Clear Cache/Data live on the guest's home menu, not duplicated
   here), plus this space's Device Info (Android Id, Bluetooth Mac,
   Wifi Mac, Serial, model, fingerprint) with Randomize, Reset,
-  Advanced manual edit and copy. Spoofing has no separate home
-  overflow entry; Clone details is its one place
+  inline Advanced manual edit (manufacturer/model/Android ID,
+  expandable below Device Info) and copy. Spoofing has no separate
+  home overflow entry or Settings screen; Clone details is its one
+  place
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs
