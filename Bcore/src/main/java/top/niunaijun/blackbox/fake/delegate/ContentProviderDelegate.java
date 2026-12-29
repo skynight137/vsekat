@@ -46,6 +46,9 @@ public class ContentProviderDelegate {
 
     private static String resolveProviderCallerPackage(String auth) {
         if ("settings".equals(auth)
+                || auth.contains("com.google.android.gms")
+                || auth.contains("com.android.vending")
+                || auth.contains("com.google.android.gsf")
                 || HostDocumentsProviderPolicy.isHostDocumentsAuthority(auth)) {
             // Settings and SAF document grants are issued to the host package;
             // presenting the guest package makes the provider reject the call.

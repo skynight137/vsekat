@@ -88,6 +88,32 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
             }
             Object app = activityThread.getMethod("currentApplication").invoke(null);
             if (app instanceof Context) contexts.add((Context) app);
+            // Dynamite/chimera module contexts hang off LoadedApk
+            // applications, not the host base context; Cronet captured
+            // a ConnectivityManager from one of those and bypassed the
+            // proxy (patched count=1, intercepted=0, Stub$Proxy stack).
+            try {
+                java.lang.reflect.Field packagesField =
+                        activityThread.getClass().getDeclaredField("mPackages");
+                packagesField.setAccessible(true);
+                Object packages = packagesField.get(thread);
+                if (packages instanceof java.util.Map) {
+                    for (Object ref : ((java.util.Map<?, ?>) packages).values()) {
+                        Object loadedApk = ref instanceof java.lang.ref.Reference
+                                ? ((java.lang.ref.Reference<?>) ref).get() : ref;
+                        if (loadedApk == null) continue;
+                        try {
+                            java.lang.reflect.Field appField =
+                                    loadedApk.getClass().getDeclaredField("mApplication");
+                            appField.setAccessible(true);
+                            Object loadedApp = appField.get(loadedApk);
+                            if (loadedApp instanceof Context) contexts.add((Context) loadedApp);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
         } catch (Throwable error) {
             Slog.w(TAG, "connectivity context lookup failed: " + error);
         }

@@ -79,7 +79,12 @@ for upstream attribution and history.
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs
-  included; guests then see Play services as installed)
+  included; guests then see Play services as installed). Guest
+  identity is rewritten to the host uid's package for system
+  services that check package ownership (clipboard, usage stats,
+  telephony registry, GMS/vending content providers, broadcasts
+  as USER_ALL), so Chromium guests survive window-focus clipboard
+  reads and GMS does not crash-loop on standby/broadcast checks
 - Host UI: Material 3 (Views, existing material library — no Compose
   rewrite, no extra UI libraries), neutral near-black / dark-grey surfaces with a
   teal-blue accent (light: neutral bright, same accent), vector

@@ -71,10 +71,9 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
                     
                     if (arg != null && attributionSourceClass != null && 
                             arg.getClass().getName().equals(attributionSourceClass.getName())) {
-                        int uid = BActivityThread.getUid();
-                        if (uid <= 0) {
-                            uid = BlackBoxCore.getHostUid();
-                        }
+                        // Host system provider: attribution uid must be the
+                        // real host uid, not the spoofed virtual uid.
+                        int uid = BlackBoxCore.getHostUid();
                         String pkg = mAppPkg != null ? mAppPkg : BlackBoxCore.getHostPkg();
                         ContextCompat.fixAttributionSourceState(arg, pkg, uid);
                     }
@@ -107,10 +106,7 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
                 Class<?> attrSourceClass = BRAttributionSource.getRealClass();
                 
                 if (attrSourceClass != null && arg.getClass().getName().equals(attrSourceClass.getName())) {
-                    int uid = BActivityThread.getUid();
-                    if (uid <= 0) {
-                        uid = BlackBoxCore.getHostUid();
-                    }
+                    int uid = BlackBoxCore.getHostUid();
                     String pkg = mAppPkg != null ? mAppPkg : BlackBoxCore.getHostPkg();
                     ContextCompat.fixAttributionSourceState(arg, pkg, uid);
                 }

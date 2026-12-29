@@ -726,16 +726,12 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class BroadcastIntent extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            int hostUserId = BlackBoxCore.getHostUserId();
-            if (hostUserId != 0 && args != null && args.length > 0) {
-                int lastIndex = args.length - 1;
-                if (args[lastIndex] instanceof Integer) {
-                    int userId = (int) args[lastIndex];
-                    if (userId == 0) {
-                        args[lastIndex] = hostUserId;
-                    }
-                }
-            }
+            // Last arg is userId. GMS broadcasts as USER_ALL (-1), which
+            // the host uid may not do (INTERACT_ACROSS_USERS_FULL denial
+            // killed the GMS process); virtual user ids are equally
+            // unknown to the host. Both map to the host user.
+            normalizeBroadcastUser(args, BActivityThread.getUserId(),
+                    BlackBoxCore.getHostUserId());
 
             int intentIndex = getIntentIndex(args);
             Intent intent = (Intent) args[intentIndex];
@@ -754,6 +750,17 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                 }
             }
             return method.invoke(who, args);
+        }
+
+        static void normalizeBroadcastUser(Object[] args, int virtualUserId, int hostUserId) {
+            if (args == null || args.length == 0) return;
+            int lastIndex = args.length - 1;
+            if (args[lastIndex] instanceof Integer) {
+                int userId = (int) args[lastIndex];
+                if (userId < 0 || userId == virtualUserId) {
+                    args[lastIndex] = hostUserId;
+                }
+            }
         }
 
         int getIntentIndex(Object[] args) {

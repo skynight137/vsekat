@@ -30,6 +30,36 @@ public class ITelephonyRegistryProxy extends BinderInvocationStub {
         return false;
     }
 
+    @ProxyMethod("addOnSubscriptionsChangedListener")
+    public static class AddOnSubscriptionsChangedListener extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceAllAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                Throwable cause = t.getCause() != null ? t.getCause() : t;
+                if (cause instanceof SecurityException) return null;
+                throw cause;
+            }
+        }
+    }
+
+    @ProxyMethod("removeOnSubscriptionsChangedListener")
+    public static class RemoveOnSubscriptionsChangedListener extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            MethodParameterUtils.replaceAllAppPkg(args);
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                Throwable cause = t.getCause() != null ? t.getCause() : t;
+                if (cause instanceof SecurityException) return null;
+                throw cause;
+            }
+        }
+    }
+
     @ProxyMethod("listenForSubscriber")
     public static class ListenForSubscriber extends MethodHook {
 
