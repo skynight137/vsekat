@@ -100,7 +100,10 @@ for upstream attribution and history.
   Clear Cache stops the guest and deletes only its cache/code_cache
   (internal, device-encrypted, external) in that space — login,
   settings and files stay; Clear Data wipes everything for that
-  guest in that space, login included
+  guest in that space, login included. **Bulk actions:**
+  long-press a guest → Select, tap more guests to multi-select,
+  long-press again for bulk Clear Cache / Clear Data / Stop /
+  Uninstall (with confirmation and a per-app result list)
 - **Update check (not auto-install):** VSekat checks when the
   app opens (throttled to once an hour) and shows one
   notification per new version; tapping it opens a dialog with

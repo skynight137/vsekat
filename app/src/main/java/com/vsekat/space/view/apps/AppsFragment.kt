@@ -60,6 +60,8 @@ class AppsFragment : Fragment() {
     private val viewBinding: FragmentAppsBinding by inflate()
 
     private var popupMenu: PopupMenu? = null
+    private var selectionMode = false
+    private val selectedApps = LinkedHashMap<String, AppInfo>()
     private var pendingExportPackage: String? = null
     private var pendingExportWithData = false
     private var pendingExportStopDaemon = false
@@ -206,6 +208,10 @@ class AppsFragment : Fragment() {
 
             mAdapter.setItemClickListener { _, data, _ ->
                 try {
+                    if (selectionMode && !data.isAddAction) {
+                        toggleSelection(data)
+                        return@setItemClickListener
+                    }
                     if (data.isAddAction) {
                         (activity as? MainActivity)?.showAddAppOptions(userID)
                         return@setItemClickListener
@@ -388,6 +394,10 @@ class AppsFragment : Fragment() {
                 if (data.isAddAction) {
                     return@setItemLongClickListener
                 }
+                if (selectionMode) {
+                    showBulkActions()
+                    return@setItemLongClickListener
+                }
                 try {
                     popupMenu = PopupMenu(requireContext(),view).also {
                         it.inflate(R.menu.app_menu)
@@ -407,6 +417,10 @@ class AppsFragment : Fragment() {
                         it.setOnMenuItemClickListener { item ->
                             try {
                                 when (item.itemId) {
+                                    R.id.app_select -> {
+                                        enterSelection(data)
+                                    }
+
                                     R.id.app_details -> {
                                         CloneDetailsActivity.start(
                                             requireContext(), data.packageName,
@@ -465,6 +479,146 @@ class AppsFragment : Fragment() {
         } catch (e: Exception) {
             Log.e(TAG, "Error in setOnLongClick: ${e.message}")
         }
+    }
+
+    private fun enterSelection(first: AppInfo) {
+        selectionMode = true
+        selectedApps.clear()
+        toggleSelection(first)
+        toast(R.string.bulk_select_hint)
+    }
+
+    private fun toggleSelection(info: AppInfo) {
+        if (selectedApps.containsKey(info.packageName)) {
+            selectedApps.remove(info.packageName)
+            AppsAdapter.selectedPackages.remove(info.packageName)
+        } else {
+            selectedApps[info.packageName] = info
+            AppsAdapter.selectedPackages.add(info.packageName)
+        }
+        if (selectedApps.isEmpty()) exitSelection()
+        mAdapter.notifyDataSetChanged()
+    }
+
+    private fun exitSelection() {
+        selectionMode = false
+        selectedApps.clear()
+        AppsAdapter.selectedPackages.clear()
+        if (this::mAdapter.isInitialized) mAdapter.notifyDataSetChanged()
+    }
+
+    private enum class BulkAction { CLEAR_CACHE, CLEAR_DATA, FORCE_STOP, UNINSTALL }
+
+    private fun showBulkActions() {
+        val count = selectedApps.size
+        if (count == 0) { exitSelection(); return }
+        val labels = arrayOf(
+            getString(R.string.app_clear_cache),
+            getString(R.string.app_clear),
+            getString(R.string.app_stop),
+            getString(R.string.app_remove),
+            getString(R.string.bulk_select_all),
+            getString(R.string.bulk_done)
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.bulk_actions, count))
+            .setItems(labels) { _, which ->
+                when (which) {
+                    0 -> confirmBulk(BulkAction.CLEAR_CACHE, labels[0])
+                    1 -> confirmBulk(BulkAction.CLEAR_DATA, labels[1])
+                    2 -> confirmBulk(BulkAction.FORCE_STOP, labels[2])
+                    3 -> confirmBulk(BulkAction.UNINSTALL, labels[3])
+                    4 -> {
+                        mAdapter.getItems().filterNot { it.isAddAction }.forEach {
+                            selectedApps[it.packageName] = it
+                            AppsAdapter.selectedPackages.add(it.packageName)
+                        }
+                        mAdapter.notifyDataSetChanged()
+                        showBulkActions()
+                    }
+                    else -> exitSelection()
+                }
+            }
+            .show()
+    }
+
+    private fun confirmBulk(action: BulkAction, label: String) {
+        val targets = selectedApps.values.toList()
+        val names = targets.joinToString("\n") { it.name }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(label)
+            .setMessage(getString(R.string.bulk_confirm, label, targets.size, names))
+            .setPositiveButton(R.string.done) { _, _ -> runBulk(action, targets) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun runBulk(action: BulkAction, targets: List<AppInfo>) {
+        showLoading()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val results = withContext(Dispatchers.IO) {
+                targets.map { info ->
+                    val ok = try {
+                        when (action) {
+                            BulkAction.CLEAR_CACHE -> {
+                                BlackBoxCore.get().stopPackage(info.packageName, userID)
+                                clearCacheDirs(info.packageName)
+                                true
+                            }
+                            BulkAction.CLEAR_DATA -> {
+                                BlackBoxCore.get().clearPackage(info.packageName, userID)
+                                true
+                            }
+                            BulkAction.FORCE_STOP -> {
+                                BlackBoxCore.get().stopPackage(info.packageName, userID)
+                                true
+                            }
+                            BulkAction.UNINSTALL -> {
+                                if (info.isXpModule) false
+                                else {
+                                    BlackBoxCore.get()
+                                        .uninstallPackageAsUser(info.packageName, userID)
+                                    true
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Bulk $action ${info.packageName}: ${e.message}")
+                        false
+                    }
+                    (if (ok) "\u2713 " else "\u2717 ") + info.name
+                }
+            }
+            hideLoading()
+            exitSelection()
+            viewModel.getInstalledApps(userID)
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.bulk_result)
+                .setMessage(results.joinToString("\n"))
+                .setPositiveButton(R.string.done, null)
+                .show()
+        }
+    }
+
+    private fun clearCacheDirs(packageName: String) {
+        val dirs = listOf(
+            top.niunaijun.blackbox.core.env.BEnvironment.getDataCacheDir(packageName, userID),
+            java.io.File(
+                top.niunaijun.blackbox.core.env.BEnvironment.getDataDir(packageName, userID),
+                "code_cache"
+            ),
+            java.io.File(
+                top.niunaijun.blackbox.core.env.BEnvironment.getDeDataDir(packageName, userID),
+                "cache"
+            ),
+            java.io.File(
+                top.niunaijun.blackbox.core.env.BEnvironment.getDeDataDir(packageName, userID),
+                "code_cache"
+            ),
+            top.niunaijun.blackbox.core.env.BEnvironment
+                .getExternalDataCacheDir(packageName, userID)
+        )
+        dirs.forEach { dir -> dir.listFiles()?.forEach { it.deleteRecursively() } }
     }
 
     private fun showExportOptions(info: AppInfo) {

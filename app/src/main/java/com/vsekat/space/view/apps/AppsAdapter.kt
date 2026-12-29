@@ -25,7 +25,8 @@ class AppsAdapter : RVHolderFactory() {
     
     companion object {
         private const val TAG = "AppsAdapter"
-        private const val MAX_ICON_SIZE = 96 
+        private const val MAX_ICON_SIZE = 96
+        val selectedPackages = mutableSetOf<String>()
         private val DEFAULT_ICON_COLOR = Color.parseColor("#CCCCCC")
     }
 
@@ -74,6 +75,7 @@ class AppsAdapter : RVHolderFactory() {
                     currentIcon = null
                     binding.name.setText(R.string.add_app)
                     binding.cornerLabel.visibility = View.INVISIBLE
+                    itemView.alpha = 1f
                     isAttached = true
                     return
                 }
@@ -83,7 +85,9 @@ class AppsAdapter : RVHolderFactory() {
                 setIconSafely(item.icon, item.packageName)
                 binding.name.text = item.name.ifBlank { "Unknown App" }
 
-                if (item.isXpModule) {
+                val selected = selectedPackages.contains(item.packageName)
+                itemView.alpha = if (selected) 0.55f else 1f
+                if (selected || item.isXpModule) {
                     binding.cornerLabel.visibility = View.VISIBLE
                 } else {
                     binding.cornerLabel.visibility = View.INVISIBLE
