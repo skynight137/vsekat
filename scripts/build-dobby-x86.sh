@@ -33,6 +33,7 @@ EOF
 # Refactor renames not applied to Linux/x64 paths upstream.
 grep -rl 'load_address' "$WORK/Dobby/source" "$WORK/Dobby/builtin-plugin" | xargs sed -i 's/\.load_address/.base/g'
 sed -i 's/a\.start < b\.start/a.start() < b.start()/' "$WORK/Dobby/source/Backend/UserMode/PlatformUtil/Linux/ProcessRuntime.cc"
+sed -i "/core.arch.Cpu.h/d" "$WORK/Dobby/source/Backend/UserMode/ExecMemory/code-patch-tool-posix.cc"
 # .asm needs C preprocessing (#if/#define); CMake only does that for .S
 for f in "$WORK"/Dobby/source/TrampolineBridge/ClosureTrampolineBridge/x64/*.asm; do mv "$f" "${f%.asm}.S"; done
 sed -i 's|closure_bridge_x64.asm|closure_bridge_x64.S|; s|closure_trampoline_x64.asm|closure_trampoline_x64.S|' "$WORK/Dobby/CMakeLists.txt"
