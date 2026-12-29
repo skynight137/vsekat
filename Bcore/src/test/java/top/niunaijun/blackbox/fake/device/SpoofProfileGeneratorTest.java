@@ -75,4 +75,20 @@ public class SpoofProfileGeneratorTest {
         assertNotEquals(SpoofProfileGenerator.wifiMacFromAndroidId("8d865a3a6d7aac86"),
                 SpoofProfileGenerator.wifiMacFromAndroidId("1111111111111111"));
     }
+
+    @Test
+    public void bluetoothMacIsFormattedDistinctAndPerProfile() {
+        SecureRandom random = new SecureRandom();
+        DeviceSpoofProfile profile = SpoofProfileGenerator.generate(random);
+        assertTrue(profile.bluetoothMac,
+                profile.bluetoothMac.matches("([0-9a-f]{2}:){5}[0-9a-f]{2}"));
+        assertNotEquals(profile.wifiMac, profile.bluetoothMac);
+        assertNotEquals(profile.bluetoothMac,
+                SpoofProfileGenerator.randomBluetoothMac(random));
+        // Default stable per space and distinct from the WiFi MAC.
+        assertEquals(SpoofProfileGenerator.bluetoothMacFromAndroidId("8d865a3a6d7aac86"),
+                SpoofProfileGenerator.bluetoothMacFromAndroidId("8d865a3a6d7aac86"));
+        assertNotEquals(SpoofProfileGenerator.bluetoothMacFromAndroidId("8d865a3a6d7aac86"),
+                SpoofProfileGenerator.wifiMacFromAndroidId("8d865a3a6d7aac86"));
+    }
 }

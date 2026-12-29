@@ -35,14 +35,17 @@ for upstream attribution and history.
   Advanced-only). Applied surfaces: Build
   manufacturer/brand/model/device/product/fingerprint/serial,
   ro.product.*/ro.build.fingerprint/ro.serialno, Settings.Secure
-  Android ID, per-space WiFi MAC/BSSID (wifi hook). Not covered
-  yet: advertising ID, app set ID, Widevine, IMEI, Bluetooth MAC,
-  locale/timezone, GPU/sensor/ABI
+  Android ID, per-space WiFi MAC/BSSID (wifi hook) and Bluetooth
+  MAC (IBluetoothManager getAddress + Settings.Secure
+  bluetooth_address). Not covered yet: advertising ID, app set
+  ID, Widevine, IMEI, locale/timezone, GPU/sensor/ABI
 - Clone details (long-press a guest → Clone details): real storage
-  breakdown (Total/App size/User data/Cache from the virtual paths)
-  with Clear Cache, plus this space's Device Info (model,
-  fingerprint, Android Id, Serial, Wifi Mac) with Randomize,
-  Reset and copy
+  breakdown (Total/App size/User data/Cache from the virtual paths;
+  Clear Cache/Data live on the guest's home menu, not duplicated
+  here), plus this space's Device Info (Android Id, Bluetooth Mac,
+  Wifi Mac, Serial, model, fingerprint) with Randomize, Reset,
+  Advanced manual edit and copy. Spoofing has no separate home
+  overflow entry; Clone details is its one place
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs
@@ -138,7 +141,7 @@ install over each other; local fallback is 0.1.0 / 100.
 
 - **Spoofing coverage is partial:** applied surfaces are listed under
   Spoofing above; advertising/app-set/Widevine IDs, IMEI,
-  Bluetooth MAC, locale/timezone and GPU/sensor/ABI still show
+  locale/timezone and GPU/sensor/ABI still show
   host values, so a
   determined checker can spot inconsistency. Expanding coverage
   consistently is the main VSekat development work.

@@ -240,6 +240,11 @@ public class ISettingsProviderProxy extends ClassInvocationStub {
             if (Settings.Secure.ANDROID_ID.equals(key) || "android_id".equalsIgnoreCase(key)) {
                 return DeviceSpoofManager.getAndroidIdForCurrentUser();
             }
+            if ("bluetooth_address".equalsIgnoreCase(key)) {
+                return top.niunaijun.blackbox.fake.device.DeviceSpoofManager
+                        .getProfile(top.niunaijun.blackbox.app.BActivityThread.getUserId())
+                        .bluetoothMac;
+            }
         }
         return null;
     }

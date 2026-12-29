@@ -16,7 +16,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.card.MaterialCardView
 import com.vsekat.space.R
-import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import java.io.File
@@ -27,8 +26,8 @@ import java.util.Locale
  * breakdown from the virtual paths, and this space's spoofing
  * identity with Randomize/Reset. Only identity surfaces that are
  * actually applied to the guest are shown (Build fields,
- * fingerprint, serial, Android ID, WiFi MAC via the wifi hook);
- * Bluetooth MAC has no hook and is not claimed.
+ * fingerprint, serial, Android ID, WiFi MAC via the wifi hook,
+ * Bluetooth MAC via the IBluetoothManager hook).
  */
 class CloneDetailsActivity : AppCompatActivity() {
 
@@ -57,6 +56,12 @@ class CloneDetailsActivity : AppCompatActivity() {
 
         refreshDeviceInfo()
         refreshStorage()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Advanced manual edit: show the saved values.
+        if (::deviceRows.isInitialized) refreshDeviceInfo()
     }
 
     private fun headerCard(appName: String): MaterialCardView {
@@ -101,10 +106,6 @@ class CloneDetailsActivity : AppCompatActivity() {
             }
             storageRows[key] = addRow(col, getString(label))
         }
-        col.addView(Button(this).apply {
-            text = getString(R.string.app_clear_cache)
-            setOnClickListener { clearCache() }
-        })
         return card(col)
     }
 
@@ -116,11 +117,12 @@ class CloneDetailsActivity : AppCompatActivity() {
         col.addView(text(
             getString(R.string.clone_details_device_info, userId), 16f, bold = true))
         for ((key, label) in listOf(
-            "model" to R.string.clone_details_model,
-            "fingerprint" to R.string.clone_details_fingerprint,
             "android_id" to R.string.clone_details_android_id,
+            "bluetooth_mac" to R.string.clone_details_bluetooth_mac,
+            "wifi_mac" to R.string.clone_details_wifi_mac,
             "serial" to R.string.clone_details_serial,
-            "wifi_mac" to R.string.clone_details_wifi_mac
+            "model" to R.string.clone_details_model,
+            "fingerprint" to R.string.clone_details_fingerprint
         )) {
             deviceRows[key] = addRow(col, getString(label))
         }
@@ -149,6 +151,13 @@ class CloneDetailsActivity : AppCompatActivity() {
         })
         col.addView(buttons)
         col.addView(Button(this).apply {
+            text = getString(R.string.clone_details_advanced)
+            setOnClickListener {
+                com.vsekat.space.view.spoof.DeviceSpoofingActivity.start(
+                    this@CloneDetailsActivity, userId)
+            }
+        })
+        col.addView(Button(this).apply {
             text = getString(R.string.clone_details_copy)
             setOnClickListener { copyDeviceInfo() }
         })
@@ -162,6 +171,7 @@ class CloneDetailsActivity : AppCompatActivity() {
         deviceRows["android_id"]?.text = profile.androidId
         deviceRows["serial"]?.text = profile.serial
         deviceRows["wifi_mac"]?.text = profile.wifiMac
+        deviceRows["bluetooth_mac"]?.text = profile.bluetoothMac
     }
 
     private fun copyDeviceInfo() {
@@ -172,6 +182,7 @@ class CloneDetailsActivity : AppCompatActivity() {
             "Fingerprint: ${profile.fingerprint}",
             "Android Id: ${profile.androidId}",
             "Serial: ${profile.serial}",
+            "Bluetooth Mac: ${profile.bluetoothMac}",
             "Wifi Mac: ${profile.wifiMac}"
         ).joinToString("\n")
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -192,26 +203,6 @@ class CloneDetailsActivity : AppCompatActivity() {
                 storageRows["app"]?.text = formatBytes(app)
                 storageRows["total"]?.text =
                     formatBytes(app + maxOf(data, 0L) + cache)
-            }
-        }.start()
-    }
-
-    private fun clearCache() {
-        Thread {
-            try {
-                BlackBoxCore.get().stopPackage(packageName, userId)
-            } catch (_: Exception) {
-            }
-            var freed = 0L
-            for (dir in cacheDirs()) {
-                dir.listFiles()?.forEach { child ->
-                    freed += sizeOf(child)
-                    child.deleteRecursively()
-                }
-            }
-            runOnUiThread {
-                toast(getString(R.string.clear_cache_success, formatBytes(freed)))
-                refreshStorage()
             }
         }.start()
     }
@@ -267,10 +258,15 @@ class CloneDetailsActivity : AppCompatActivity() {
             setPadding(0, dp(10), 0, dp(10))
         }
         row.addView(text(label, 14f).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(110),
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+        })
+        val value = text("…", 14f).apply {
+            gravity = Gravity.END
+            setTextIsSelectable(true)
             layoutParams = LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        val value = text("…", 14f).apply { gravity = Gravity.END }
+        }
         row.addView(value)
         parent.addView(row)
         return value

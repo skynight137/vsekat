@@ -258,6 +258,8 @@
     <string name="clone_details_android_id">Android Id</string>
     <string name="clone_details_serial">Serial</string>
     <string name="clone_details_wifi_mac">Wifi Mac</string>
+    <string name="clone_details_bluetooth_mac">Bluetooth Mac</string>
+    <string name="clone_details_advanced">Advanced (manual)</string>
     <string name="clone_details_randomize">Randomize</string>
     <string name="clone_details_reset">Reset</string>
     <string name="clone_details_copy">Copy device info</string>

@@ -34,6 +34,7 @@ public final class DeviceSpoofManager {
     private static final String KEY_SERIAL = "serial_";
     private static final String KEY_ANDROID_ID = "android_id_";
     private static final String KEY_WIFI_MAC = "wifi_mac_";
+    private static final String KEY_BLUETOOTH_MAC = "bluetooth_mac_";
     private static final String GENERATED_ANDROID_IDS_DIR = "device-spoof-android-ids";
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
@@ -58,7 +59,8 @@ public final class DeviceSpoofManager {
                 valueOrDefault(prefs.getString(KEY_FINGERPRINT + userId, null), defaults.fingerprint),
                 valueOrDefault(prefs.getString(KEY_SERIAL + userId, null), defaults.serial),
                 valueOrDefault(prefs.getString(KEY_ANDROID_ID + userId, null), defaults.androidId),
-                valueOrDefault(prefs.getString(KEY_WIFI_MAC + userId, null), defaults.wifiMac)
+                valueOrDefault(prefs.getString(KEY_WIFI_MAC + userId, null), defaults.wifiMac),
+                valueOrDefault(prefs.getString(KEY_BLUETOOTH_MAC + userId, null), defaults.bluetoothMac)
         );
     }
 
@@ -73,6 +75,8 @@ public final class DeviceSpoofManager {
                 "1A2B3C4D5E6F",
                 getOrCreateGeneratedAndroidId(userId),
                 SpoofProfileGenerator.wifiMacFromAndroidId(
+                        getOrCreateGeneratedAndroidId(userId)),
+                SpoofProfileGenerator.bluetoothMacFromAndroidId(
                         getOrCreateGeneratedAndroidId(userId))
         );
     }
@@ -95,6 +99,7 @@ public final class DeviceSpoofManager {
                 .putString(KEY_SERIAL + userId, profile.serial)
                 .putString(KEY_ANDROID_ID + userId, profile.androidId)
                 .putString(KEY_WIFI_MAC + userId, profile.wifiMac)
+                .putString(KEY_BLUETOOTH_MAC + userId, profile.bluetoothMac)
                 .commit();
     }
 
@@ -106,7 +111,7 @@ public final class DeviceSpoofManager {
         saveProfile(userId, new DeviceSpoofProfile(
                 normalizeManufacturer(manufacturer), current.brand, normalizeModel(model),
                 current.device, current.product, current.fingerprint, current.serial,
-                normalizeAndroidId(androidId, userId), current.wifiMac));
+                normalizeAndroidId(androidId, userId), current.wifiMac, current.bluetoothMac));
     }
 
     public static void resetToDefaults(int userId) {
@@ -120,6 +125,7 @@ public final class DeviceSpoofManager {
                 .remove(KEY_SERIAL + userId)
                 .remove(KEY_ANDROID_ID + userId)
                 .remove(KEY_WIFI_MAC + userId)
+                .remove(KEY_BLUETOOTH_MAC + userId)
                 .commit();
     }
 

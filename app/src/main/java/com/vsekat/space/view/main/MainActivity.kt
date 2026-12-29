@@ -31,7 +31,6 @@ import com.vsekat.space.view.base.LoadingActivity
 import com.vsekat.space.view.fake.FakeManagerActivity
 import com.vsekat.space.view.gallery.BlackBoxGalleryActivity
 import com.vsekat.space.view.list.ListActivity
-import com.vsekat.space.view.spoof.DeviceSpoofingActivity
 import com.vsekat.space.view.setting.SettingActivity
 
 class MainActivity : LoadingActivity() {
@@ -812,9 +811,6 @@ class MainActivity : LoadingActivity() {
                     val intent = Intent(this, FakeManagerActivity::class.java)
                     intent.putExtra("userID", currentUser)
                     startActivity(intent)
-                }
-                R.id.device_spoofing -> {
-                    DeviceSpoofingActivity.start(this, currentUser)
                 }
                 R.id.blackbox_gallery -> {
                     BlackBoxGalleryActivity.start(this, currentUser)

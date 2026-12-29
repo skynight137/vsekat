@@ -45,7 +45,8 @@ public final class SpoofProfileGenerator {
         Preset p = PRESETS.get(random.nextInt(PRESETS.size()));
         return new DeviceSpoofProfile(
                 p.manufacturer, p.brand, p.model, p.device, p.product, p.fingerprint,
-                randomSerial(random), randomAndroidId(random), randomWifiMac(random));
+                randomSerial(random), randomAndroidId(random), randomWifiMac(random),
+                randomBluetoothMac(random));
     }
 
     public static String randomAndroidId(SecureRandom random) {
@@ -67,6 +68,20 @@ public final class SpoofProfileGenerator {
         random.nextBytes(bytes);
         bytes[0] = (byte) ((bytes[0] & 0xfc) | 0x02);
         return formatMac(bytes);
+    }
+
+    /** Locally-administered unicast Bluetooth MAC, fresh per generate. */
+    public static String randomBluetoothMac(SecureRandom random) {
+        return randomWifiMac(random);
+    }
+
+    /** Stable per-space default Bluetooth MAC, distinct from WiFi. */
+    public static String bluetoothMacFromAndroidId(String androidId) {
+        // Derive from the tail of the Android ID so it differs from
+        // the WiFi MAC derived from the head.
+        String hex = androidId == null ? "" : androidId;
+        String tail = hex.length() > 4 ? hex.substring(4) + hex.substring(0, 4) : hex;
+        return wifiMacFromAndroidId(tail);
     }
 
     /** Stable per-space default MAC derived from the Android ID. */
