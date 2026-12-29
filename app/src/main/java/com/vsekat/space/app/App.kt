@@ -5,7 +5,6 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import com.vsekat.space.update.UpdateChecker
-import com.vsekat.space.update.UpdateWorker
 import com.vsekat.space.util.ThemePreference
 import top.niunaijun.blackbox.BlackBoxCore
 
@@ -88,11 +87,13 @@ class App : Application() {
             }
 
             try {
-                if (UpdateChecker.isAutoUpdateEnabled(this)) {
-                    UpdateWorker.schedule(this)
-                }
+                // Check-only updates: cancel the old periodic
+                // auto-install work, check on app open instead.
+                androidx.work.WorkManager.getInstance(this)
+                    .cancelUniqueWork("vsekat_auto_update")
+                UpdateChecker.checkOnAppOpen(this)
             } catch (e: Exception) {
-                Log.e("App", "Error scheduling auto update: ${e.message}")
+                Log.e("App", "Error checking for updates: ${e.message}")
             }
 
             AppManager.doOnCreate(mContext)

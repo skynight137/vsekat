@@ -92,8 +92,9 @@ jobs:
           cp "$APK" dev-assets/VSekat-dev.apk
           cd dev-assets && sha256sum VSekat-dev.apk > VSekat-dev.apk.sha256
           SHA=$(cut -d' ' -f1 VSekat-dev.apk.sha256)
-          printf '{"versionCode":%s,"versionName":"%s","tag":"dev","channel":"beta","apk":"VSekat-dev.apk","sha256":"%s"}\n' \
-            "${APP_VERSION_CODE}" "${APP_VERSION_NAME}" "${SHA}" > update.json
+          NOTES=$(git -C "$GITHUB_WORKSPACE" log -1 --pretty=%s)
+          python3 -c 'import json,sys; json.dump({"versionCode":int(sys.argv[1]),"versionName":sys.argv[2],"tag":"dev","channel":"beta","apk":"VSekat-dev.apk","sha256":sys.argv[3],"notes":sys.argv[4]}, open("update.json","w"))' \
+            "${APP_VERSION_CODE}" "${APP_VERSION_NAME}" "${SHA}" "${NOTES}"
           cat update.json
       - name: Upload artifact
         uses: actions/upload-artifact@v7

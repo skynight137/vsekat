@@ -89,30 +89,6 @@
                 app:defaultValue="false" />
 
     <Preference
-            android:key="cat_support"
-            android:layout="@layout/preference_section_header"
-            android:title="@string/settings_cat_support"
-            app:persistent="false" />
-
-        <Preference
-                android:key="diagnostics_quick"
-                android:icon="@drawable/ic_set_info"
-                android:title="@string/diagnostics_quick"
-                android:summary="@string/diagnostics_quick_summary" />
-
-        <Preference
-                android:key="diagnostics_record"
-                android:icon="@drawable/ic_set_share"
-                android:title="@string/diagnostics_record"
-                android:summary="@string/diagnostics_record_summary" />
-
-        <Preference
-                android:key="diagnostics_logs"
-                android:icon="@drawable/ic_set_info"
-                android:title="@string/diagnostics_logs_title"
-                android:summary="@string/diagnostics_logs_summary" />
-
-    <Preference
             android:key="cat_about"
             android:layout="@layout/preference_section_header"
             android:title="@string/about_title"

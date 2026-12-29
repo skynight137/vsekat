@@ -11,11 +11,13 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Full auto-update (Xi design, as in Sky): periodic check +
- * download + install. Source is only our official releases:
+ * Check-only updates (Xi design, as in Sky): VSekat checks when
+ * the app opens and notifies once per new version; the user
+ * decides whether to download/install. Nothing installs by
+ * itself. Source is only our official releases:
  * github.com/skynight137/vsekat. Beta = rolling `dev` prerelease,
  * Stable = Latest official release (may not exist yet).
- * sha256 from update.json is verified before any install.
+ * sha256 from update.json is verified before the install prompt.
  */
 data class UpdateInfo(
     val versionCode: Long,
@@ -23,7 +25,8 @@ data class UpdateInfo(
     val tag: String,
     val channel: String,
     val apk: String,
-    val sha256: String
+    val sha256: String,
+    val notes: String = ""
 ) {
     val downloadUrl: String
         get() = "$RELEASES/download/$tag/$apk"
@@ -41,7 +44,12 @@ sealed class UpdateCheckResult {
 }
 
 object UpdateChecker {
+    // Key name kept from the old auto-update toggle so the user's
+    // existing on/off choice carries over; it now gates the
+    // check-on-open notification only.
     const val KEY_AUTO_UPDATE = "auto_update"
+    private const val KEY_LAST_CHECK_MS = "update_last_check_ms"
+    private const val KEY_LAST_NOTIFIED = "update_last_notified_version"
     const val KEY_CHANNEL = "update_channel"
     const val CHANNEL_BETA = "beta"
     const val CHANNEL_STABLE = "stable"
@@ -82,7 +90,8 @@ object UpdateChecker {
             tag = obj.getString("tag"),
             channel = obj.optString("channel", ""),
             apk = obj.getString("apk"),
-            sha256 = obj.optString("sha256", "")
+            sha256 = obj.optString("sha256", ""),
+            notes = obj.optString("notes", "")
         )
     }
 
@@ -150,6 +159,41 @@ object UpdateChecker {
         return out
     }
 
+    /**
+     * Triggered when the app opens: throttled check, one
+     * notification per new version, never a download or install.
+     */
+    fun checkOnAppOpen(context: Context) {
+        // App also runs in stub/guest processes; only the main
+        // process checks and notifies.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val process = android.app.Application.getProcessName()
+            if (process != null && process != context.packageName) return
+        }
+        if (!isAutoUpdateEnabled(context)) return
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val now = System.currentTimeMillis()
+        if (!UpdateNotifyPolicy.shouldCheck(
+                now, prefs.getLong(KEY_LAST_CHECK_MS, 0L)
+            )
+        ) return
+        prefs.edit().putLong(KEY_LAST_CHECK_MS, now).apply()
+        Thread {
+            val result = check(context)
+            if (result is UpdateCheckResult.Available &&
+                UpdateNotifyPolicy.shouldNotify(
+                    result.info.versionCode,
+                    prefs.getLong(KEY_LAST_NOTIFIED, 0L)
+                )
+            ) {
+                UpdateInstaller.notifyUpdateAvailable(context, result.info)
+                prefs.edit()
+                    .putLong(KEY_LAST_NOTIFIED, result.info.versionCode)
+                    .apply()
+            }
+        }.start()
+    }
+
     fun sha256Hex(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
@@ -162,4 +206,16 @@ object UpdateChecker {
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
+}
+
+/** Pure check/notify gating, unit-tested. */
+object UpdateNotifyPolicy {
+    const val CHECK_THROTTLE_MS = 60L * 60L * 1000L
+
+    fun shouldCheck(nowMs: Long, lastCheckMs: Long): Boolean =
+        lastCheckMs <= 0L || nowMs - lastCheckMs >= CHECK_THROTTLE_MS
+
+    /** Notify once per version: only for a version never notified. */
+    fun shouldNotify(versionCode: Long, lastNotifiedVersionCode: Long): Boolean =
+        versionCode > lastNotifiedVersionCode
 }

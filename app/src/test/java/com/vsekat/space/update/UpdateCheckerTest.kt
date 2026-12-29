@@ -29,6 +29,30 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun notifyOncePerVersionOnly() {
+        assertTrue(UpdateNotifyPolicy.shouldNotify(200, 0))
+        assertTrue(UpdateNotifyPolicy.shouldNotify(200, 100))
+        assertFalse(UpdateNotifyPolicy.shouldNotify(200, 200))
+        assertFalse(UpdateNotifyPolicy.shouldNotify(100, 200))
+    }
+
+    @Test
+    fun checkOnOpenThrottledToHourly() {
+        val hour = UpdateNotifyPolicy.CHECK_THROTTLE_MS
+        assertTrue(UpdateNotifyPolicy.shouldCheck(10_000, 0))
+        assertFalse(UpdateNotifyPolicy.shouldCheck(10_000 + hour - 1, 10_000))
+        assertTrue(UpdateNotifyPolicy.shouldCheck(10_000 + hour, 10_000))
+    }
+
+    @Test
+    fun parsesNotesWhenPresent() {
+        val info = UpdateChecker.parseUpdateJson(
+            """{"versionCode":2,"versionName":"dev-24","tag":"dev","channel":"beta","apk":"VSekat-dev.apk","sha256":"x","notes":"fix: settings"}"""
+        )
+        assertEquals("fix: settings", info.notes)
+    }
+
+    @Test
     fun channelUrlsPointAtOfficialReleasesOnly() {
         assertEquals(
             "https://github.com/skynight137/vsekat/releases/download/dev/update.json",

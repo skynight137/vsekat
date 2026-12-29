@@ -641,17 +641,9 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        val displayedApps = it.filterNot { app -> app.isAddAction }.toMutableList()
-                        displayedApps.add(
-                            AppInfo(
-                                name = getString(R.string.add_app),
-                                icon = null,
-                                packageName = "",
-                                sourceDir = "",
-                                isXpModule = false,
-                                isAddAction = true
-                            )
-                        )
+                        // No [+] Add app tile in the grid: the FAB is
+                        // the single add-app path.
+                        val displayedApps = it.filterNot { app -> app.isAddAction }
                         mAdapter.setItems(displayedApps)
                         if (displayedApps.isEmpty()) {
                             viewBinding.stateView.showEmpty()

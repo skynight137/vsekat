@@ -15,8 +15,7 @@ import com.vsekat.space.app.AppFreezeManager
 import com.vsekat.space.app.AppManager
 import com.vsekat.space.update.UpdateCheckResult
 import com.vsekat.space.update.UpdateChecker
-import com.vsekat.space.update.UpdateInstaller
-import com.vsekat.space.update.UpdateWorker
+import com.vsekat.space.update.UpdateActivity
 import com.vsekat.space.util.ThemePreference
 import com.vsekat.space.util.toast
 import com.vsekat.space.view.gms.GmsManagerActivity
@@ -147,7 +146,6 @@ class SettingFragment : PreferenceFragmentCompat() {
             disableFlagSecurePreference
         }
 
-        initDiagnostics()
         initAboutLinks()
     }
 
@@ -260,15 +258,9 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun initAutoUpdate() {
-        val toggle = findPreference<SwitchPreferenceCompat>(UpdateChecker.KEY_AUTO_UPDATE)
-        toggle?.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue == true) {
-                UpdateWorker.schedule(requireContext())
-            } else {
-                UpdateWorker.cancel(requireContext())
-            }
-            true
-        }
+        // Toggle gates the check-on-open notification only;
+        // installing is always the user's decision.
+        findPreference<SwitchPreferenceCompat>(UpdateChecker.KEY_AUTO_UPDATE)
         findPreference<Preference>("check_update")?.setOnPreferenceClickListener {
             val ctx = requireContext()
             toast(R.string.update_checking)
@@ -276,11 +268,13 @@ class SettingFragment : PreferenceFragmentCompat() {
                 val message = try {
                     when (val result = UpdateChecker.check(ctx)) {
                         is UpdateCheckResult.Available -> {
-                            val apk = UpdateChecker.downloadAndVerify(ctx, result.info)
                             activity?.runOnUiThread {
-                                UpdateInstaller.install(ctx, apk, result.info)
+                                UpdateActivity.start(ctx, result.info)
                             }
-                            getString(R.string.update_available, result.info.versionName)
+                            getString(
+                                R.string.update_available_title,
+                                result.info.versionName
+                            )
                         }
                         is UpdateCheckResult.UpToDate ->
                             getString(R.string.update_up_to_date)
@@ -335,68 +329,6 @@ class SettingFragment : PreferenceFragmentCompat() {
             return@setOnPreferenceChangeListener true
         }
     }
-    private fun initDiagnostics() {
-        val ctx = requireContext()
-        findPreference<Preference>("diagnostics_quick")?.setOnPreferenceClickListener {
-            Thread {
-                val file = try {
-                    com.vsekat.space.util.Diagnostics.quickReport(ctx)
-                } catch (_: Exception) {
-                    null
-                }
-                activity?.runOnUiThread {
-                    if (file != null) {
-                        toast(getString(R.string.diagnostics_saved, file.name))
-                        DiagnosticsActivity.start(ctx)
-                    } else {
-                        toast(R.string.share_logs_failed)
-                    }
-                }
-            }.start()
-            true
-        }
-        val recordPref = findPreference<Preference>("diagnostics_record")
-        fun refreshRecord() {
-            val recording = com.vsekat.space.util.Diagnostics.isRecording(ctx)
-            recordPref?.title = getString(
-                if (recording) R.string.diagnostics_record_stop else R.string.diagnostics_record
-            )
-            recordPref?.summary = getString(
-                if (recording) R.string.diagnostics_recording else R.string.diagnostics_record_summary
-            )
-        }
-        refreshRecord()
-        recordPref?.setOnPreferenceClickListener {
-            if (com.vsekat.space.util.Diagnostics.isRecording(ctx)) {
-                Thread {
-                    val file = try {
-                        com.vsekat.space.util.Diagnostics.stopRecording(ctx)
-                    } catch (_: Exception) {
-                        null
-                    }
-                    activity?.runOnUiThread {
-                        refreshRecord()
-                        if (file != null) {
-                            toast(getString(R.string.diagnostics_saved, file.name))
-                            DiagnosticsActivity.start(ctx)
-                        } else {
-                            toast(R.string.share_logs_failed)
-                        }
-                    }
-                }.start()
-            } else {
-                com.vsekat.space.util.Diagnostics.startRecording(ctx)
-                refreshRecord()
-                toast(R.string.diagnostics_recording)
-            }
-            true
-        }
-        findPreference<Preference>("diagnostics_logs")?.setOnPreferenceClickListener {
-            DiagnosticsActivity.start(ctx)
-            true
-        }
-    }
-
     private fun initAboutLinks() {
         val linkMap = mapOf(
             "about_owner" to "https://github.com/Black00Z",

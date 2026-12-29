@@ -54,18 +54,19 @@ for upstream attribution and history.
   (internal, device-encrypted, external) in that space — login,
   settings and files stay; Clear Data wipes everything for that
   guest in that space, login included
-- **Auto update (full):** checks every 12 hours, downloads and
-  installs automatically. Channel in Settings: Beta (rolling
-  `dev` prerelease, default while no official release exists) or
-  Stable (Latest official; shows "not available yet" until the
-  first one). Source is only
+- **Update check (not auto-install):** VSekat checks when the
+  app opens (throttled to once an hour) and shows one
+  notification per new version; tapping it opens a dialog with
+  the version and short notes, and **you** choose Download &
+  install or Later. Nothing downloads or installs by itself.
+  Channel in Settings: Beta (rolling `dev` prerelease, default
+  while no official release exists) or Stable (Latest official;
+  shows "not available yet" until the first one). Source is only
   `github.com/skynight137/vsekat` releases; sha256 from
-  `update.json` is verified before install. On Android 12+ the
-  install is silent (`USER_ACTION_NOT_REQUIRED`) after the
-  install permission is granted once; otherwise Android's
-  install prompt is the fallback. Toggle in Settings → Auto
-  update; manual "Check for updates now" also there
-- Diagnostics (home overflow menu, or Settings → Support): **Quick diagnostics** writes a
+  `update.json` is verified before Android's install prompt.
+  Toggle in Settings → Check for updates; manual "Check for
+  updates now" also there
+- Diagnostics (home overflow menu): **Quick diagnostics** writes a
   small current-status report (app/Android/device, spaces + guests,
   GMS status, spoofing per space, daemon, storage); **Record logs**
   captures only the window between start and stop while you reproduce
