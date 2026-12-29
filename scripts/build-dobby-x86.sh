@@ -22,6 +22,20 @@ git -C "$WORK/Dobby" checkout --quiet "$DOBBY_COMMIT"
 sed -i '/ClosureTrampolineBridge\/arm\//d; /ClosureTrampolineBridge\/arm64\//d; /ClosureTrampolineBridge\/x86\//d; /Trampoline\/trampoline_arm/d; /Trampoline\/trampoline_x86/d' "$WORK/Dobby/CMakeLists.txt"
 sed -i 's|#include "PlatformUnifiedInterface/platform.h"|#include "PlatformUnifiedInterface/platform.h"\n#include "source/PlatformUnifiedInterface/platform.h"|' "$WORK/Dobby/common/os_arch_features.h" || true
 grep -q OSMemory "$WORK/Dobby/source/PlatformUnifiedInterface/platform.h"
+# Circular include leaves OSMemory undeclared in os_arch_features.h;
+# that android helper is not needed for the static lib.
+python3 - "$WORK/Dobby/common/os_arch_features.h" <<'EOF'
+import pathlib, re, sys
+f = pathlib.Path(sys.argv[1]); s = f.read_text()
+s = re.sub(r"inline void make_memory_readable.*?
+}
+", "inline void make_memory_readable(void *, size_t) {}
+", s, flags=re.S)
+f.write_text(s)
+EOF
+# .asm needs C preprocessing (#if/#define); CMake only does that for .S
+for f in "$WORK"/Dobby/source/TrampolineBridge/ClosureTrampolineBridge/x64/*.asm; do mv "$f" "${f%.asm}.S"; done
+sed -i 's|closure_bridge_x64.asm|closure_bridge_x64.S|; s|closure_trampoline_x64.asm|closure_trampoline_x64.S|' "$WORK/Dobby/CMakeLists.txt"
 for ABI in x86_64; do # x86 (32-bit) broken upstream: registers-x86.h includes missing core/arch/Cpu.h
   # Args mirror upstream scripts/platform_builder.py Android builder;
   # the NDK toolchain file alone misses Dobby's arch defines.
