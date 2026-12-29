@@ -15,6 +15,13 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 git clone --quiet https://github.com/jmpews/Dobby.git "$WORK/Dobby"
 git -C "$WORK/Dobby" checkout --quiet "$DOBBY_COMMIT"
+# Upstream x64 Android build is broken as-is: CMakeLists compiles
+# every arch's closure trampoline (arm64 .asm fails on x64) and
+# os_arch_features.h uses OSMemory without including platform.h.
+# Patch the throwaway clone, x86_64 sources only.
+sed -i '/ClosureTrampolineBridge\/arm\//d; /ClosureTrampolineBridge\/arm64\//d; /ClosureTrampolineBridge\/x86\//d; /Trampoline\/trampoline_arm/d; /Trampoline\/trampoline_x86/d' "$WORK/Dobby/CMakeLists.txt"
+sed -i 's|#include "PlatformUnifiedInterface/platform.h"|#include "PlatformUnifiedInterface/platform.h"\n#include "source/PlatformUnifiedInterface/platform.h"|' "$WORK/Dobby/common/os_arch_features.h" || true
+grep -q OSMemory "$WORK/Dobby/source/PlatformUnifiedInterface/platform.h"
 for ABI in x86_64; do # x86 (32-bit) broken upstream: registers-x86.h includes missing core/arch/Cpu.h
   # Args mirror upstream scripts/platform_builder.py Android builder;
   # the NDK toolchain file alone misses Dobby's arch defines.
