@@ -1,7 +1,9 @@
 package com.vsekat.space.util
 
 import android.content.Context
-import android.widget.EditText
+import android.widget.FrameLayout
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import androidx.annotation.StringRes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -12,7 +14,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  */
 class M3Dialog(private val context: Context) {
     private val builder = MaterialAlertDialogBuilder(context)
-    private var inputField: EditText? = null
+    private var inputField: TextInputEditText? = null
     private var inputCallback: ((M3Dialog, CharSequence) -> Unit)? = null
     private var positiveAction: (() -> Unit)? = null
 
@@ -24,15 +26,33 @@ class M3Dialog(private val context: Context) {
 
     fun input(hintRes: Int, prefill: CharSequence?,
               callback: (M3Dialog, CharSequence) -> Unit) {
-        inputField = EditText(context).apply {
-            setHint(hintRes)
+        // Proper Material text field: outlined box with floating
+        // label and dialog margins. The old raw EditText had zero
+        // bottom padding, so its underline struck through the text.
+        val field = TextInputEditText(context).apply {
             setText(prefill)
-            setSelection(text.length)
-            val pad = (20 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0)
+            setSelection(text?.length ?: 0)
+            isSingleLine = true
+        }
+        inputField = field
+        val density = context.resources.displayMetrics.density
+        val layout = TextInputLayout(
+            context, null,
+            com.google.android.material.R.attr.textInputOutlinedStyle
+        ).apply {
+            setHint(hintRes)
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            addView(field)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                val side = (24 * density).toInt()
+                setMargins(side, (8 * density).toInt(), side, 0)
+            }
         }
         inputCallback = callback
-        builder.setView(inputField)
+        builder.setView(FrameLayout(context).apply { addView(layout) })
     }
 
     fun positiveButton(@StringRes res: Int, action: (() -> Unit)? = null) {
