@@ -16,10 +16,14 @@ trap 'rm -rf "$WORK"' EXIT
 git clone --quiet https://github.com/jmpews/Dobby.git "$WORK/Dobby"
 git -C "$WORK/Dobby" checkout --quiet "$DOBBY_COMMIT"
 for ABI in x86 x86_64; do
+  # Args mirror upstream scripts/platform_builder.py Android builder;
+  # the NDK toolchain file alone misses Dobby's arch defines.
   cmake -S "$WORK/Dobby" -B "$WORK/build-$ABI" \
-    -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-    -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=android-24 \
-    -DCMAKE_BUILD_TYPE=Release -DDOBBY_GENERATE_SHARED=OFF \
+    -DCMAKE_SYSTEM_NAME=Android -DCMAKE_ANDROID_NDK="$NDK" \
+    -DCMAKE_ANDROID_ARCH_ABI="$ABI" -DCMAKE_SYSTEM_VERSION=21 \
+    -DCMAKE_C_COMPILER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+    -DCMAKE_CXX_COMPILER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" \
+    -DCMAKE_BUILD_TYPE=Release \
     > "$WORK/cmake-$ABI.log" 2>&1 || { cat "$WORK/cmake-$ABI.log"; exit 1; }
   cmake --build "$WORK/build-$ABI" -j"$(nproc)" \
     > "$WORK/build-$ABI.log" 2>&1 || { cat "$WORK/build-$ABI.log"; exit 1; }
