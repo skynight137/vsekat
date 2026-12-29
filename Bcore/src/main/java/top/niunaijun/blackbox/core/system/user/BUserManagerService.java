@@ -82,7 +82,9 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         synchronized (mUserLock) {
             requireUserInfoLoaded();
             requireDeletionJournalLoaded();
-            if (userId == MAIN_USER_ID && mDeletionJournal.contains(userId)) {
+            if (UserDeletionRecoveryPolicy.decide(userId)
+                        == UserDeletionRecoveryPolicy.Action.CANCEL_TOMBSTONE
+                    && mDeletionJournal.contains(userId)) {
                 // Trapped install: a stale tombstone for the main
                 // space (auto-cleanup once deleted an empty user 0
                 // and the deletion failed midway). The main space
@@ -164,35 +166,63 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             }
         }
         try {
-            BActivityManagerService.get().removeUserSpace(userId);
-            BJobManagerService.get().cancelUserJobs(userId);
-            BProcessManagerService.get().killAllByUserId(userId);
-            BPackageManagerService.get().deleteUser(userId);
-            BAccountManagerService.get().removeUser(userId);
-            deleteUserRootOrThrow(BEnvironment.getVirtualRoot(), BEnvironment.getUserDir(userId));
-            deleteUserRootOrThrow(BEnvironment.getVirtualRoot(), BEnvironment.getDeUserDir(userId));
-            deleteUserRootOrThrow(BEnvironment.getExternalVirtualRoot(),
-                    BEnvironment.getExternalUserDir(userId));
+            // Every cleanup step is best-effort: one failing step
+            // (a stuck dir, a dead service) must not abort the
+            // rest and leave the journal tombstone locking this
+            // user forever. Remnants are orphan-swept at startup.
+            runDeletionStep("removeUserSpace", userId,
+                    () -> BActivityManagerService.get().removeUserSpace(userId));
+            runDeletionStep("cancelUserJobs", userId,
+                    () -> BJobManagerService.get().cancelUserJobs(userId));
+            runDeletionStep("killAllByUserId", userId,
+                    () -> BProcessManagerService.get().killAllByUserId(userId));
+            runDeletionStep("packageDeleteUser", userId,
+                    () -> BPackageManagerService.get().deleteUser(userId));
+            runDeletionStep("accountRemoveUser", userId,
+                    () -> BAccountManagerService.get().removeUser(userId));
+            runDeletionStep("deleteUserDir", userId, () -> deleteUserRootOrThrow(
+                    BEnvironment.getVirtualRoot(), BEnvironment.getUserDir(userId)));
+            runDeletionStep("deleteDeUserDir", userId, () -> deleteUserRootOrThrow(
+                    BEnvironment.getVirtualRoot(), BEnvironment.getDeUserDir(userId)));
+            runDeletionStep("deleteExternalUserDir", userId, () -> deleteUserRootOrThrow(
+                    BEnvironment.getExternalVirtualRoot(),
+                    BEnvironment.getExternalUserDir(userId)));
 
             synchronized (mUserLock) {
-                BUserInfo removedUser = mUsers.remove(userId);
+                mUsers.remove(userId);
                 if (!saveUserInfoLocked()) {
-                    if (removedUser != null) {
-                        mUsers.put(userId, removedUser);
-                    }
-                    throw new IllegalStateException("Could not persist deleted user " + userId);
+                    // Journal still completes below: a user that
+                    // reappears next restart is recoverable, a
+                    // permanently locked user id is not.
+                    Log.e(TAG, "Could not persist deleted user " + userId
+                            + "; completing journal anyway");
                 }
             }
             try {
                 mDeletionJournal.complete(userId);
             } catch (IOException | RuntimeException error) {
-                throw new IllegalStateException("Could not complete user deletion journal for "
-                        + userId, error);
+                Log.e(TAG, "Could not complete user deletion journal for " + userId
+                        + "; cancelling tombstone so the id is not locked", error);
+                try {
+                    mDeletionJournal.cancel(userId);
+                } catch (IOException | RuntimeException cancelError) {
+                    Log.e(TAG, "Could not cancel deletion journal for " + userId,
+                            cancelError);
+                }
             }
         } finally {
             synchronized (mUserLock) {
                 mDeletingUsers.remove(userId);
             }
+        }
+    }
+
+    private void runDeletionStep(String name, int userId, Runnable step) {
+        try {
+            step.run();
+        } catch (Throwable error) {
+            Log.e(TAG, "User deletion step " + name + " failed for user " + userId
+                    + "; continuing cleanup", error);
         }
     }
 
@@ -213,7 +243,8 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
         for (int userId : pendingUserIds) {
             try {
-                if (userId == MAIN_USER_ID) {
+                if (UserDeletionRecoveryPolicy.decide(userId)
+                        == UserDeletionRecoveryPolicy.Action.CANCEL_TOMBSTONE) {
                     // Never replay a deletion of the main space:
                     // clear the stale tombstone so installs work
                     // again without wiping app data.
