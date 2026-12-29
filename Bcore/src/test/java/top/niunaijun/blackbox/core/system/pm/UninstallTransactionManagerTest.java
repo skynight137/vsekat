@@ -548,8 +548,10 @@ public class UninstallTransactionManagerTest {
                 }
             }
         };
+        AtomicInteger sequence = new AtomicInteger();
         return new UninstallTransactionManager(operations, store, validator,
-                () -> TRANSACTION_ID);
+                () -> sequence.getAndIncrement() == 0 ? TRANSACTION_ID
+                        : "00000000-0000-0000-0000-00000000000" + sequence.get());
     }
 
     private UninstallTransactionManager.Journal prepare(UninstallTransactionManager manager,
