@@ -92,7 +92,7 @@ jobs:
           APK=$(find app/build/outputs/apk/release -name '*universal*release*.apk' | head -n 1)
           [ -n "${APK}" ] || APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n 1)
           cp "$APK" dev-assets/VSekat-dev.apk
-          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
             SPLIT=$(find app/build/outputs/apk/release -name "*${ABI}*release*.apk" | head -n 1)
             [ -n "$SPLIT" ] || { echo "::error::missing split APK for $ABI"; ls app/build/outputs/apk/release; exit 1; }
             cp "$SPLIT" "dev-assets/VSekat-dev-${ABI}.apk"

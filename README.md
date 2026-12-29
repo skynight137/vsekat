@@ -145,7 +145,7 @@ install over each other; local fallback is 0.1.0 / 100.
   host values, so a
   determined checker can spot inconsistency. Expanding coverage
   consistently is the main VSekat development work.
-- **ABIs:** arm64-v8a, armeabi-v7a, x86 and x86_64. Release pages
+- **ABIs:** arm64-v8a, armeabi-v7a and x86_64 (x86 32-bit: Dobby upstream build broken, registers-x86.h includes missing core/arch/Cpu.h). Release pages
   carry a universal APK (update checker / Obtainium) plus per-ABI
   splits (`VSekat-<tag>-<abi>.apk`, dev likewise), each with
   sha256. Dobby x86/x86_64 is built in CI from official source

@@ -15,7 +15,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 git clone --quiet https://github.com/jmpews/Dobby.git "$WORK/Dobby"
 git -C "$WORK/Dobby" checkout --quiet "$DOBBY_COMMIT"
-for ABI in x86 x86_64; do
+for ABI in x86_64; do # x86 (32-bit) broken upstream: registers-x86.h includes missing core/arch/Cpu.h
   # Args mirror upstream scripts/platform_builder.py Android builder;
   # the NDK toolchain file alone misses Dobby's arch defines.
   cmake -S "$WORK/Dobby" -B "$WORK/build-$ABI" \
