@@ -40,6 +40,15 @@ public class GuestIdentityRewriteTest {
     }
 
     @Test
+    public void playServicesNagFiltered() {
+        assertTrue(INotificationManagerProxy.isPlayServicesNag(
+                "Install Google Play services",
+                "Install Google Play services to continue using Chrome."));
+        assertEquals(false, INotificationManagerProxy.isPlayServicesNag(
+                "Sky Browser update available", "dev-88 is ready"));
+    }
+
+    @Test
     public void usageStatsSafeDefaults() {
         assertEquals(false, IUsageStatsManagerProxy.safeDefault(boolean.class));
         assertEquals(0, IUsageStatsManagerProxy.safeDefault(int.class));

@@ -105,6 +105,14 @@ public class INotificationManagerProxy extends BinderInvocationStub {
             String tag = (String) args[getTagIndex()];
             int id = (int) args[getIdIndex()];
             Notification notification = MethodParameterUtils.getFirstParam(args, Notification.class);
+            if (isPlayServicesNag(notification)) {
+                // Browsers must work without GMS (ParallelX does); the
+                // "Install Google Play services to continue using X"
+                // nag is posted by GoogleApiAvailability when GMS is
+                // absent/dead and must not spam the user. Play Store
+                // guest itself still gets real GMS via GMS Manager.
+                return 0;
+            }
             BNotificationManager.get().enqueueNotificationWithTag(id, tag, notification);
             return 0;
         }
@@ -116,6 +124,22 @@ public class INotificationManagerProxy extends BinderInvocationStub {
         public int getIdIndex() {
             return getTagIndex() + 1;
         }
+    }
+
+    static boolean isPlayServicesNag(Notification notification) {
+        if (notification == null || notification.extras == null) return false;
+        CharSequence title = notification.extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence text = notification.extras.getCharSequence(Notification.EXTRA_TEXT);
+        return isPlayServicesNag(title, text);
+    }
+
+    static boolean isPlayServicesNag(CharSequence title, CharSequence text) {
+        String t = title == null ? "" : title.toString();
+        String x = text == null ? "" : text.toString();
+        String both = (t + " " + x).toLowerCase(java.util.Locale.ROOT);
+        return both.contains("google play services")
+                && (both.contains("install") || both.contains("update")
+                || both.contains("continue using"));
     }
 
     @ProxyMethod("createNotificationChannels")
