@@ -2,6 +2,8 @@ package top.niunaijun.blackbox.fake.service;
 
 import android.Manifest;
 import android.app.ActivityManager;
+import android.app.Notification;
+import android.app.Service;
 import android.app.IServiceConnection;
 import android.content.ComponentName;
 import android.content.Context;
@@ -43,6 +45,7 @@ import top.niunaijun.blackbox.fake.delegate.ContentProviderDelegate;
 import top.niunaijun.blackbox.fake.delegate.InnerReceiverDelegate;
 import top.niunaijun.blackbox.fake.delegate.ServiceConnectionDelegate;
 import top.niunaijun.blackbox.fake.frameworks.BActivityManager;
+import top.niunaijun.blackbox.fake.frameworks.BNotificationManager;
 import top.niunaijun.blackbox.fake.frameworks.BPackageManager;
 import top.niunaijun.blackbox.fake.hook.ClassInvocationStub;
 import top.niunaijun.blackbox.fake.hook.MethodHook;
@@ -914,15 +917,38 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class setServiceForeground extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            
-            
-            for (int i = args.length - 1; i >= 0; i--) {
-                if (args[i] instanceof Integer) {
-                    args[i] = 0; 
-                    break;
+            // Do NOT zero the flags: STOP_FOREGROUND_REMOVE is how the guest
+            // asks for its notification to disappear on stop; zeroing it left
+            // the floating notification behind after exit.
+            // Signature: (ComponentName, IBinder, int id, Notification, int flags[, int type])
+            int id = -1;
+            int flags = 0;
+            boolean hasNotification = false;
+            for (int i = 0; i < args.length; i++) {
+                if (args[i] instanceof Notification) {
+                    hasNotification = true;
+                    if (i > 0 && args[i - 1] instanceof Integer) id = (Integer) args[i - 1];
+                    if (i + 1 < args.length && args[i + 1] instanceof Integer) flags = (Integer) args[i + 1];
                 }
             }
-            return method.invoke(who, args);
+            if (!hasNotification) {
+                // stopForeground: notification arg is null, ints are (id, flags[, type]).
+                int seen = 0;
+                for (Object arg : args) {
+                    if (arg instanceof Integer) {
+                        if (seen == 0) id = (Integer) arg;
+                        else if (seen == 1) flags = (Integer) arg;
+                        seen++;
+                    }
+                }
+            }
+            Object result = method.invoke(who, args);
+            if (id != -1) {
+                boolean remove = !hasNotification
+                        || (flags & Service.STOP_FOREGROUND_REMOVE) != 0;
+                BNotificationManager.get().noteForegroundNotification(id, remove);
+            }
+            return result;
         }
     }
 

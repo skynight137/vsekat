@@ -22,6 +22,7 @@ import java.util.Set;
 import top.niunaijun.blackbox.BlackBoxCore;
 import top.niunaijun.blackbox.core.IBActivityThread;
 import top.niunaijun.blackbox.core.env.BEnvironment;
+import top.niunaijun.blackbox.core.system.notification.BNotificationManagerService;
 import top.niunaijun.blackbox.core.system.pm.BPackageManagerService;
 import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.core.system.user.BUserManagerService;
@@ -245,6 +246,23 @@ public class BProcessManagerService implements ISystemService {
             mPidsSelfLocked.remove(record);
             if (wasCurrentProcess) {
                 removeProc(record);
+            }
+            // Last process of this guest in this space is gone: its
+            // foreground-service notifications must not outlive it.
+            boolean anyLeft = false;
+            for (Map<String, ProcessRecord> byKey : mProcessMap.values()) {
+                for (ProcessRecord other : byKey.values()) {
+                    if (other.userId == record.userId
+                            && other.getPackageName().equals(record.getPackageName())) {
+                        anyLeft = true;
+                        break;
+                    }
+                }
+                if (anyLeft) break;
+            }
+            if (!anyLeft) {
+                BNotificationManagerService.get()
+                        .cancelForegroundNotifications(record.getPackageName(), record.userId);
             }
         }
     }

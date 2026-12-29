@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import com.vsekat.space.net.PortForwardManager
 import com.vsekat.space.update.UpdateChecker
 import com.vsekat.space.util.ThemePreference
 import top.niunaijun.blackbox.BlackBoxCore
@@ -94,6 +95,15 @@ class App : Application() {
                 UpdateChecker.checkOnAppOpen(this)
             } catch (e: Exception) {
                 Log.e("App", "Error checking for updates: ${e.message}")
+            }
+
+            try {
+                // Main process only: guest stub processes must not bind forwards.
+                if (BlackBoxCore.get().isMainProcess()) {
+                    PortForwardManager.restoreEnabled(this)
+                }
+            } catch (e: Exception) {
+                Log.e("App", "Error restoring port forwards: ${e.message}")
             }
 
             AppManager.doOnCreate(mContext)

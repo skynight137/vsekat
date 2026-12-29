@@ -54,6 +54,13 @@ for upstream attribution and history.
   spoofing profile. Guests installed from a local file with no host
   original stay as they are; in-guest install prompts are answered
   with that guidance instead of leaking to the host installer
+- Port forwarding per guest (Clone details → Port forwarding), like
+  `adb forward`: guests share the host network namespace, so a guest
+  server port collides with the same app outside the space (e.g. Sky
+  Browser MCP). A forward exposes a chosen host port relaying to
+  127.0.0.1:<guest port>; loopback-only by default, LAN binding is an
+  explicit opt-in, status is shown in Clone details, and the forward
+  stops itself when the guest stops
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs

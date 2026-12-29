@@ -207,6 +207,46 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
         }
     }
 
+    /**
+     * Foreground-service notifications are posted by the real AMS under the
+     * host package with the guest's raw id, bypassing enqueueNotificationWithTag.
+     * Track them so they can be removed when the guest stops or its last
+     * process dies; otherwise they outlive the guest forever.
+     */
+    @Override
+    public void noteForegroundNotification(int id, boolean remove, int userId) {
+        ProcessRecord processByPid = BProcessManagerService.get().findProcessByPid(Binder.getCallingPid());
+        if (processByPid == null) {
+            // Guest already gone (death raced this call): do not leak it.
+            mRealNotificationManager.cancel(id);
+            return;
+        }
+        NotificationRecord record = getNotificationRecord(processByPid.getPackageName(), userId);
+        synchronized (record.mForegroundIds) {
+            if (remove) {
+                record.mForegroundIds.remove(id);
+            } else {
+                record.mForegroundIds.add(id);
+            }
+        }
+        if (remove) {
+            mRealNotificationManager.cancel(id);
+        }
+    }
+
+    /** Cancel every tracked foreground-service notification of a guest. */
+    public void cancelForegroundNotifications(String packageName, int userId) {
+        NotificationRecord record = getNotificationRecord(packageName, userId);
+        List<Integer> ids;
+        synchronized (record.mForegroundIds) {
+            ids = new ArrayList<>(record.mForegroundIds);
+            record.mForegroundIds.clear();
+        }
+        for (Integer id : ids) {
+            mRealNotificationManager.cancel(id);
+        }
+    }
+
     @TargetApi(Build.VERSION_CODES.O)
     private void handleNotificationChannel(NotificationChannel notificationChannel, int userId) {
         NotificationChannelContext channelContext = BRNotificationChannel.get(notificationChannel);
@@ -281,6 +321,7 @@ public class BNotificationManagerService extends IBNotificationManagerService.St
         for (Integer id : notificationIds) {
             mRealNotificationManager.cancel(id);
         }
+        cancelForegroundNotifications(packageName, userId);
         removeNotificationRecord(packageName, userId);
     }
 

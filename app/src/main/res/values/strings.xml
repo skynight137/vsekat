@@ -264,4 +264,15 @@
     <string name="spoofing_generate">Generate random identity</string>
     <string name="spoofing_generated">New identity generated for this space. Relaunch guest apps to apply.</string>
     <string name="spoofing_advanced">Advanced (manual)</string>
+    <string name="port_forward_title">Port forwarding</string>
+    <string name="port_forward_hint">Expose a guest port on a host port, like adb forward. Loopback only unless LAN is on. Stops when the guest stops.</string>
+    <string name="port_forward_host_port">Host port</string>
+    <string name="port_forward_guest_port">Guest port</string>
+    <string name="port_forward_lan">Allow LAN (bind all interfaces)</string>
+    <string name="port_forward_start">Start forward</string>
+    <string name="port_forward_stop">Stop forward</string>
+    <string name="port_forward_running">Running: %1$s:%2$d → guest %3$d</string>
+    <string name="port_forward_stopped">Not running</string>
+    <string name="port_forward_invalid">Ports must be 1024–65535 and different</string>
+    <string name="port_forward_failed">Forward failed: %1$s</string>
 </resources>

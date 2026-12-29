@@ -13,4 +13,6 @@ public class NotificationRecord {
     public final Map<String, NotificationChannel> mNotificationChannels = new HashMap<>();
     public final Map<String, NotificationChannelGroup> mNotificationChannelGroups = new HashMap<>();
     public final Set<Integer> mIds = new HashSet<>();
+    /** Raw ids of foreground-service notifications posted by the system for this guest. */
+    public final Set<Integer> mForegroundIds = new HashSet<>();
 }

@@ -17,7 +17,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.card.MaterialCardView
+import android.text.InputType
+import android.widget.Switch
 import com.vsekat.space.R
+import com.vsekat.space.net.PortForwardConfig
+import com.vsekat.space.net.PortForwardManager
+import com.vsekat.space.net.PortForwardStore
 import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.fake.device.DeviceSpoofManager
 import java.io.File
@@ -58,6 +63,7 @@ class CloneDetailsActivity : AppCompatActivity() {
         root.addView(storageCard())
         deviceRows = mutableMapOf()
         root.addView(deviceCard())
+        root.addView(portForwardCard())
         setContentView(ScrollView(this).apply { addView(root) })
 
         refreshDeviceInfo()
@@ -185,6 +191,107 @@ class CloneDetailsActivity : AppCompatActivity() {
             setOnClickListener { copyDeviceInfo() }
         })
         return card(col)
+    }
+
+    private fun portForwardCard(): MaterialCardView {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        col.addView(text(getString(R.string.port_forward_title), 16f, bold = true))
+        col.addView(text(getString(R.string.port_forward_hint), 12f))
+        val existing = PortForwardStore.forGuest(this, packageName, userId)
+            .firstOrNull()
+        val hostEdit = portField(col, R.string.port_forward_host_port,
+            existing?.hostPort)
+        val guestEdit = portField(col, R.string.port_forward_guest_port,
+            existing?.guestPort)
+        val lanSwitch = Switch(this).apply {
+            text = getString(R.string.port_forward_lan)
+            isChecked = existing?.lan ?: false
+        }
+        col.addView(lanSwitch)
+        val status = text("", 14f)
+        col.addView(status)
+        fun currentConfig(enabled: Boolean): PortForwardConfig? {
+            val host = hostEdit.text?.toString()?.toIntOrNull()
+            val guest = guestEdit.text?.toString()?.toIntOrNull()
+            if (host == null || guest == null || host == guest
+                || !PortForwardConfig.isValidPort(host)
+                || !PortForwardConfig.isValidPort(guest)) return null
+            return PortForwardConfig(packageName, userId, host, guest,
+                lanSwitch.isChecked, enabled)
+        }
+        fun refreshStatus() {
+            val config = currentConfig(enabled = true)
+            status.text = if (config != null && PortForwardManager.isRunning(config)) {
+                getString(R.string.port_forward_running,
+                    if (config.lan) "0.0.0.0" else "127.0.0.1",
+                    config.hostPort, config.guestPort)
+            } else {
+                getString(R.string.port_forward_stopped)
+            }
+        }
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        buttons.addView(Button(this).apply {
+            text = getString(R.string.port_forward_start)
+            layoutParams = LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener {
+                val config = currentConfig(enabled = true)
+                if (config == null) {
+                    toast(R.string.port_forward_invalid)
+                    return@setOnClickListener
+                }
+                Thread {
+                    val error = PortForwardManager.start(
+                        this@CloneDetailsActivity, config)
+                    if (error == null) {
+                        PortForwardStore.upsert(this@CloneDetailsActivity, config)
+                    }
+                    runOnUiThread {
+                        if (error != null) {
+                            toast(getString(R.string.port_forward_failed, error))
+                        }
+                        refreshStatus()
+                    }
+                }.start()
+            }
+        })
+        buttons.addView(Button(this).apply {
+            text = getString(R.string.port_forward_stop)
+            layoutParams = LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener {
+                val config = currentConfig(enabled = false)
+                if (config != null) {
+                    PortForwardManager.stop(config)
+                    PortForwardStore.upsert(this@CloneDetailsActivity, config)
+                }
+                refreshStatus()
+            }
+        })
+        col.addView(buttons)
+        refreshStatus()
+        return card(col)
+    }
+
+    private fun portField(parent: LinearLayout, labelRes: Int, value: Int?): EditText {
+        parent.addView(text(getString(labelRes), 12f).apply {
+            setPadding(0, dp(12), 0, 0)
+        })
+        val edit = EditText(this).apply {
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            if (value != null) setText(value.toString())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        parent.addView(edit)
+        return edit
     }
 
     private fun advancedField(parent: LinearLayout, labelRes: Int): EditText {
