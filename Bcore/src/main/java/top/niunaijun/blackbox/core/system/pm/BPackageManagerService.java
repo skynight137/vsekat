@@ -1425,6 +1425,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             if (aPackage == null) {
                 return result.installError("parser apk error.");
             }
+            mergeSplitComponents(aPackage, splitApkPaths);
             if (aPackage.applicationInfo != null && selectedSplits != null
                     && !selectedSplits.isEmpty()) {
                 int parserSplitCount = aPackage.applicationInfo.splitSourceDirs == null
@@ -1948,6 +1949,32 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             t.printStackTrace();
         }
         return null;
+    }
+
+    /**
+     * Apps with definitions_in_split (Chrome) declare their activities,
+     * including the MAIN/LAUNCHER alias, only in a split manifest.
+     * Merge split components into the base package like the system does,
+     * otherwise the virtual package has no launch activity.
+     */
+    private void mergeSplitComponents(PackageParser.Package aPackage, String[] splitApkPaths) {
+        if (aPackage == null || splitApkPaths == null) {
+            return;
+        }
+        for (String splitPath : splitApkPaths) {
+            if (splitPath == null) {
+                continue;
+            }
+            PackageParser.Package split = parserApk(splitPath);
+            if (split == null || !aPackage.packageName.equals(split.packageName)) {
+                continue;
+            }
+            int added = SplitComponentMerger.mergePackage(aPackage, split);
+            if (added > 0) {
+                Slog.i(TAG, "Merged " + added + " split components for "
+                        + aPackage.packageName + " from " + new File(splitPath).getName());
+            }
+        }
     }
 
     static String fixProcessName(String defProcessName, String processName) {

@@ -120,13 +120,56 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
                     userId);
         }
         if (ris == null || ris.size() <= 0) {
-            return null;
+            // Launcher alias may ship android:enabled="false" and be
+            // selectively enabled at runtime; that state lives on the
+            // host, not in the virtual package. Match disabled too.
+            ris = queryIntentActivities(intentToResolve,
+                    android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS,
+                    intentToResolve.resolveTypeIfNeeded(BlackBoxCore.getContext().getContentResolver()),
+                    userId);
+        }
+        if (ris == null || ris.size() <= 0) {
+            // Installs persisted before split components were merged
+            // (definitions_in_split apps such as Chrome) have no launch
+            // activity in the virtual package at all. Heal the launch
+            // from the host package, resolving alias to its target.
+            return createHostLaunchIntent(packageName);
         }
         Intent intent = new Intent(intentToResolve);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.setClassName(ris.get(0).activityInfo.packageName,
                 ris.get(0).activityInfo.name);
         return intent;
+    }
+
+    private Intent createHostLaunchIntent(String packageName) {
+        try {
+            android.content.pm.PackageManager hostPm =
+                    BlackBoxCore.getContext().getPackageManager();
+            Intent hostIntent = hostPm.getLaunchIntentForPackage(packageName);
+            if (hostIntent == null || hostIntent.getComponent() == null) {
+                return null;
+            }
+            String className = hostIntent.getComponent().getClassName();
+            try {
+                ActivityInfo ai = hostPm.getActivityInfo(hostIntent.getComponent(),
+                        android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS);
+                if (ai != null && ai.targetActivity != null && !ai.targetActivity.isEmpty()) {
+                    className = top.niunaijun.blackbox.core.system.pm.SplitComponentMerger
+                            .normalizeClassName(packageName, ai.targetActivity);
+                }
+            } catch (Exception ignored) {
+            }
+            Intent intent = new Intent(Intent.ACTION_MAIN);
+            intent.addCategory(Intent.CATEGORY_LAUNCHER);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.setClassName(packageName, className);
+            Log.w(TAG, "Launch intent healed from host for " + packageName + " -> " + className);
+            return intent;
+        } catch (Exception e) {
+            Log.w(TAG, "Host launch intent fallback failed for " + packageName, e);
+            return null;
+        }
     }
     
     

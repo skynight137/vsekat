@@ -21,7 +21,10 @@ for upstream attribution and history.
 
 - Android 14+ support, Android 16 network/compatibility hardening
 - Work Profile support
-- APKS / split APK installation
+- APKS / split APK installation, including components declared only
+  in split manifests (definitions_in_split apps such as Chrome, whose
+  MAIN/LAUNCHER alias lives in a split); older clones missing their
+  launcher are healed on load
 - Backup / restore / cloning via `.00z` packages, with or without app data
 - Virtual Android IDs stable between launches
 - Per-virtual-process WebView data directory

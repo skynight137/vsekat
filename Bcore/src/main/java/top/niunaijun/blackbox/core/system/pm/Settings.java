@@ -707,7 +707,15 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
             if (bPackageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
                 PackageInfo packageInfo = BlackBoxCore.getPackageManager().getPackageInfo(packageName, PackageManager.GET_META_DATA);
                 String currPackageSourcePath = packageInfo.applicationInfo.sourceDir;
-                if (!currPackageSourcePath.equals(bPackageSettings.pkg.baseCodePath)) {
+                // Heal installs persisted before split components were
+                // merged: host has a launcher, virtual package does not
+                // (definitions_in_split apps such as Chrome).
+                boolean missingSplitLauncher = !SplitComponentMerger.hasLauncherActivity(bPackageSettings.pkg)
+                        && packageInfo.applicationInfo.splitSourceDirs != null
+                        && packageInfo.applicationInfo.splitSourceDirs.length > 0
+                        && BlackBoxCore.getPackageManager().getLaunchIntentForPackage(packageName) != null;
+                if (!currPackageSourcePath.equals(bPackageSettings.pkg.baseCodePath)
+                        || missingSplitLauncher) {
                     
                     BProcessManagerService.get().killAllByPackageName(bPackageSettings.pkg.packageName);
                     registrySnapshot = snapshotAppIdRegistryLPw();
@@ -746,6 +754,19 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
         PackageParser.Package aPackage = parserApk(systemPackageInfo.applicationInfo.sourceDir);
         if (aPackage == null) {
             throw new RuntimeException("parser apk error.");
+        }
+        // definitions_in_split apps (Chrome) declare components only in splits.
+        String[] splitSourceDirs = systemPackageInfo.applicationInfo.splitSourceDirs;
+        if (splitSourceDirs != null) {
+            for (String splitPath : splitSourceDirs) {
+                if (splitPath == null) {
+                    continue;
+                }
+                PackageParser.Package split = parserApk(splitPath);
+                if (split != null && aPackage.packageName.equals(split.packageName)) {
+                    SplitComponentMerger.mergePackage(aPackage, split);
+                }
+            }
         }
         aPackage.applicationInfo = BlackBoxCore.getPackageManager().getPackageInfo(aPackage.packageName, 0).applicationInfo;
         return getPackageLPw(aPackage.packageName, aPackage, option);
