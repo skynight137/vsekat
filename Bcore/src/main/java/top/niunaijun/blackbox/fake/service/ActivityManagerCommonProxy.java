@@ -60,31 +60,6 @@ public class ActivityManagerCommonProxy {
         return resolved;
     }
 
-    private static File copyInstallUriToTemp(Uri uri) {
-        if (uri == null || BActivityThread.getApplication() == null) {
-            return null;
-        }
-        try (java.io.InputStream input = BActivityThread.getApplication()
-                .getContentResolver().openInputStream(uri)) {
-            if (input == null) {
-                return null;
-            }
-            File temp = File.createTempFile("guest-install-", ".apk",
-                    BActivityThread.getApplication().getCacheDir());
-            try (java.io.OutputStream output = new java.io.FileOutputStream(temp)) {
-                byte[] buffer = new byte[64 * 1024];
-                int read;
-                while ((read = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, read);
-                }
-            }
-            return temp.length() > 0 ? temp : null;
-        } catch (Exception error) {
-            Slog.w(TAG, "Could not copy guest install uri: " + error);
-            return null;
-        }
-    }
-
     @ProxyMethod("startActivity")
     public static class StartActivity extends MethodHook {
         @Override
@@ -99,43 +74,17 @@ public class ActivityManagerCommonProxy {
                 return method.invoke(who, args);
             }
             if (ComponentUtils.isRequestInstall(intent)) {
-                File file = FileProviderHandler.convertFile(BActivityThread.getApplication(), intent.getData());
-                if (file == null) {
-                    // Guest FileProvider path strategy may not resolve
-                    // (e.g. Sky Browser update APK); copy the stream to a
-                    // temp file instead of giving up and mangling the
-                    // intent for the host installer.
-                    file = copyInstallUriToTemp(intent.getData());
-                }
-                
-                
-                if (file != null && file.exists()) {
-                    try {
-                        PackageInfo packageInfo = BlackBoxCore.getPackageManager().getPackageArchiveInfo(file.getAbsolutePath(), 0);
-                        if (packageInfo != null) {
-                            String packageName = packageInfo.packageName;
-                            String hostPackageName = BlackBoxCore.getHostPkg();
-                            if (packageName.equals(hostPackageName)) {
-                                Slog.w(TAG, "Blocked attempt to install BlackBox app from within BlackBox: " + packageName);
-                                
-                                return 0;
-                            }
-                        }
-                    } catch (Exception e) {
-                        Slog.w(TAG, "Could not verify if this is BlackBox app: " + e.getMessage());
-                    }
-                }
-                
-                if (file != null && BlackBoxCore.get().requestInstallPackage(file, BActivityThread.getUserId())) {
-                    return 0;
-                }
-                // Honest failure inside the guest: do not fall through to
-                // the host system installer with a converted/null uri,
-                // which only produced "Could not open install prompt".
-                Slog.w(TAG, "Guest install request could not be handled in space: "
+                // Clones do not self-update from inside the space (Xi,
+                // ParallelX model): update the original app outside
+                // VSekat and the clone syncs to the host version on
+                // list refresh, preserving space data and spoofing.
+                // Swallow the install prompt honestly instead of leaking
+                // it to the host installer, which only produced
+                // "Could not open install prompt" inside the guest.
+                Slog.i(TAG, "Guest install prompt redirected to host-update sync: "
                         + intent.getData());
                 android.widget.Toast.makeText(BActivityThread.getApplication(),
-                        "VSekat could not install this APK in the space",
+                        "Update the original app outside VSekat; this clone follows automatically",
                         android.widget.Toast.LENGTH_LONG).show();
                 return 0;
             }

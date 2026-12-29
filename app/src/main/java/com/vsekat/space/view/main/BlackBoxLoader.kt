@@ -339,48 +339,21 @@ class BlackBoxLoader {
                                         file: File?,
                                         userId: Int
                                 ): Boolean {
-                                    // Guest asked to install an APK (e.g. Sky
-                                    // Browser self-update ACTION_VIEW). Install
-                                    // into this virtual space, never hand it to
-                                    // the host system installer. This used to
-                                    // return false unconditionally, so the
-                                    // intent fell through to the host installer
-                                    // with a mangled uri and the guest saw
-                                    // "Could not open install prompt".
-                                    if (file == null || !file.exists()) {
-                                        Log.w(TAG, "requestInstallPackage: file missing")
-                                        return false
-                                    }
-                                    val packageInfo =
-                                            context.packageManager.getPackageArchiveInfo(
-                                                    file.absolutePath, 0)
-                                    if (packageInfo == null) {
-                                        Log.w(TAG, "requestInstallPackage: not an APK")
-                                        return false
-                                    }
-                                    Thread {
-                                        val result = try {
-                                            BlackBoxCore.get()
-                                                    .installPackageAsUser(file, userId)
-                                        } catch (e: Exception) {
-                                            Log.e(TAG, "Guest install failed", e)
-                                            null
+                                    return try {
+                                        if (file == null) {
+                                            Log.w(TAG, "requestInstallPackage: file is null")
+                                            return false
                                         }
-                                        Log.i(TAG, "Guest install ${packageInfo.packageName} " +
-                                                "user $userId: ${result?.success} ${result?.msg}")
-                                        android.os.Handler(android.os.Looper.getMainLooper())
-                                                .post {
-                                                    android.widget.Toast.makeText(
-                                                            context,
-                                                            if (result?.success == true)
-                                                                "Installed ${packageInfo.packageName} in space"
-                                                            else
-                                                                "Install failed: ${result?.msg}",
-                                                            android.widget.Toast.LENGTH_LONG
-                                                    ).show()
-                                                }
-                                    }.start()
-                                    return true
+                                        val packageInfo =
+                                                context.packageManager.getPackageArchiveInfo(
+                                                        file.absolutePath,
+                                                        0
+                                                )
+                                        false
+                                    } catch (e: Exception) {
+                                        Log.e(TAG, "Error in requestInstallPackage: ${e.message}")
+                                        false
+                                    }
                                 }
                             }
                     )

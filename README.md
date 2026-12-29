@@ -48,6 +48,12 @@ for upstream attribution and history.
   expandable below Device Info) and copy. Spoofing has no separate
   home overflow entry or Settings screen; Clone details is its one
   place
+- Clone version sync: update the original app outside VSekat and the
+  clone follows — on list refresh a guest whose host versionCode is
+  newer is updated to the host APK, preserving space data and
+  spoofing profile. Guests installed from a local file with no host
+  original stay as they are; in-guest install prompts are answered
+  with that guidance instead of leaking to the host installer
 - Fake location
 - Google Play services per space via GMS Manager (host GMS/GSF/
   Play Store installed as virtual system packages, split APKs

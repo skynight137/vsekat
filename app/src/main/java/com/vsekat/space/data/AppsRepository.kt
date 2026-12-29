@@ -227,7 +227,10 @@ class AppsRepository {
 
             val blackBoxCore = BlackBoxCore.get()
 
-            
+            // Clone follows the host original: sync guests whose host
+            // app was updated outside VSekat before listing them.
+            HostVersionSync.syncOutdatedGuests(userId)
+
             val users = blackBoxCore.users
             Log.d(TAG, "getVmInstallList: userId=$userId, total users=${users.size}")
             users.forEach { user -> Log.d(TAG, "User: id=${user.id}, name=${user.name}") }
