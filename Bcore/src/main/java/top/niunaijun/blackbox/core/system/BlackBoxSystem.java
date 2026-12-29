@@ -55,9 +55,13 @@ public class BlackBoxSystem {
         BEnvironment.load();
 
         if (!mServicesInitialized) {
+            // User manager first: package/activity/process services
+            // query exists(userId) while loading, and installs call
+            // createUser. If it loads last (or a sibling throws
+            // first), user 0 is missing and installs are rejected.
             mServices.addAll(Arrays.asList(
-                    BPackageManagerService.get(),
                     BUserManagerService.get(),
+                    BPackageManagerService.get(),
                     BActivityManagerService.get(),
                     BJobManagerService.get(),
                     BStorageManagerService.get(),
@@ -70,7 +74,17 @@ public class BlackBoxSystem {
         }
 
         while (mReadyServiceCount < mServices.size()) {
-            mServices.get(mReadyServiceCount).systemReady();
+            ISystemService service = mServices.get(mReadyServiceCount);
+            try {
+                service.systemReady();
+            } catch (Throwable error) {
+                // One failing service must not abort startup and
+                // leave later services (user manager) unloaded
+                // while their binders are already exposed.
+                Log.e("BlackBoxSystem", "systemReady failed for "
+                        + service.getClass().getSimpleName()
+                        + "; continuing startup", error);
+            }
             mReadyServiceCount++;
         }
 

@@ -80,7 +80,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
             throw new IllegalArgumentException("A real user ID must be non-negative: " + userId);
         }
         synchronized (mUserLock) {
-            requireUserInfoLoaded();
+            ensureUserInfoLoadedLocked();
             requireDeletionJournalLoaded();
             if (UserDeletionRecoveryPolicy.decide(userId)
                         == UserDeletionRecoveryPolicy.Action.CANCEL_TOMBSTONE
@@ -311,6 +311,28 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         }
     }
 
+    /**
+     * Self-heal instead of rejecting installs forever: if startup
+     * aborted before this service loaded (service order / a sibling
+     * service throwing), load user info and the deletion journal on
+     * first use. Caller must hold mUserLock.
+     */
+    private void ensureUserInfoLoadedLocked() {
+        if (!mUserInfoLoaded) {
+            Log.w(TAG, "User info not loaded at createUser; loading now");
+            scanUserL();
+        }
+        if (!mDeletionJournal.isLoaded()) {
+            try {
+                mDeletionJournal.load();
+            } catch (IOException error) {
+                throw new IllegalStateException(
+                        "Could not load user deletion journal", error);
+            }
+        }
+        requireUserInfoLoaded();
+    }
+
     private void requireDeletionJournalLoaded() {
         if (!mDeletionJournal.isLoaded()) {
             throw new IllegalStateException("User deletion journal has not loaded");
@@ -376,6 +398,17 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
                 mUsers.put(loadUser.id, loadUser);
             }
             mUserInfoLoaded = true;
+            if (MainUserBootstrap.needsMainUser(mUsers.keySet())) {
+                // Main space must always exist: an empty persisted
+                // list (last guest uninstalled) otherwise leaves
+                // total users=0 and every install rejected.
+                BUserInfo mainUser = new BUserInfo();
+                mainUser.id = MAIN_USER_ID;
+                mainUser.status = BUserStatus.ENABLE;
+                mUsers.put(MAIN_USER_ID, mainUser);
+                removedInvalidUsers = true;
+                Log.w(TAG, "Bootstrapped missing main user 0");
+            }
             if (removedInvalidUsers && !saveUserInfoLocked()) {
                 Log.w(TAG, "Could not persist removal of invalid user IDs");
             }

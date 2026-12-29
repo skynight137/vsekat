@@ -50,6 +50,18 @@ public class UserInfoFileTest {
     }
 
     @Test
+    public void zeroByteUserListIsEmptySoMainUserCanBootstrap() throws Exception {
+        File userInfo = new File(temporaryFolder.newFolder("zero-byte-user-info"), "user.conf");
+        write(userInfo, new byte[0]);
+
+        List<String> users = UserInfoFile.read(userInfo, contents -> {
+            throw new AssertionError("Decoder should not run for a zero-byte user list");
+        });
+
+        assertTrue(users.isEmpty());
+    }
+
+    @Test
     public void malformedExistingUserListFailsWithoutReplacingPreviouslyLoadedState() throws Exception {
         File userInfo = new File(temporaryFolder.newFolder("malformed-user-info"), "user.conf");
         write(userInfo, new byte[]{0, 1, 2});

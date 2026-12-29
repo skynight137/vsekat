@@ -28,6 +28,12 @@ final class UserInfoFile {
         try (InputStream input = new AtomicFile(file).openRead()) {
             contents = readFully(input);
         }
+        if (contents.length == 0) {
+            // A zero-byte file carries no users; treat it like a
+            // missing file so the main user can bootstrap instead
+            // of failing closed forever.
+            return Collections.emptyList();
+        }
 
         try {
             List<T> users = decoder.decode(contents);
