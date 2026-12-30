@@ -497,6 +497,82 @@ public class UninstallTransactionManagerTest {
         }
     }
 
+
+    @Test
+    public void journalStoreWorksUnderSymlinkedAncestor() throws Exception {
+        // /data/user/0 -> /data/data shape: absolute != canonical for
+        // every path, which used to reject the journal directory and
+        // block all package operations, fresh install included.
+        File root = temporaryFolder.newFolder("symlink-ancestor").getCanonicalFile();
+        File real = new File(root, "real");
+        assertTrue(real.mkdirs());
+        File alias = new File(root, "alias");
+        Files.createSymbolicLink(alias.toPath(), real.toPath());
+        UninstallTransactionManager.FileJournalStore store =
+                new UninstallTransactionManager.FileJournalStore(
+                        new File(alias, "journals"));
+        assertTrue(store.readAll().isEmpty());
+    }
+
+    @Test
+    public void corruptJournalIsQuarantinedInsteadOfBlockingRecovery() throws Exception {
+        File root = temporaryFolder.newFolder("corrupt-journal").getCanonicalFile();
+        File journalDirectory = new File(root, "journals");
+        assertTrue(journalDirectory.mkdirs());
+        File corrupt = new File(journalDirectory,
+                TRANSACTION_ID + ".committed.journal");
+        try (FileWriter writer = new FileWriter(corrupt)) {
+            writer.write("not a journal");
+        }
+        UninstallTransactionManager.FileJournalStore store =
+                new UninstallTransactionManager.FileJournalStore(journalDirectory);
+        assertTrue(store.readAll().isEmpty());
+        assertFalse(corrupt.exists());
+    }
+
+    @Test
+    public void rollbackWithRecreatedSourceDropsQuarantineAndJournal() throws Exception {
+        File root = temporaryFolder.newFolder("rollback-recreated");
+        UninstallTransactionManager manager = manager(root, new FailingFileOperations());
+        File data = source(root, "user-0/ce");
+        UninstallTransactionManager.Journal journal = prepare(manager,
+                UninstallTransactionManager.Kind.USER, 0, true, false,
+                Collections.singletonList(0), Collections.singletonList(
+                        spec(UninstallTransactionManager.Role.CE, 0, data)));
+        journal = manager.stage(journal);
+        journal = manager.markCommitting(journal);
+        File quarantine = new File(journal.entries.get(0).quarantinePath);
+        // Reinstall recreated the source while old data was quarantined.
+        File recreated = source(root, "user-0/ce");
+
+        manager.recover(unused -> false, unused -> { });
+
+        assertTrue(recreated.isDirectory());
+        assertFalse(quarantine.exists());
+        assertFalse(manager.hasUnresolved(PACKAGE_NAME));
+    }
+
+    @Test
+    public void rollbackWithSweptQuarantineDiscardsJournal() throws Exception {
+        File root = temporaryFolder.newFolder("rollback-swept");
+        UninstallTransactionManager manager = manager(root, new FailingFileOperations());
+        File data = source(root, "user-0/ce");
+        UninstallTransactionManager.Journal journal = prepare(manager,
+                UninstallTransactionManager.Kind.USER, 0, true, false,
+                Collections.singletonList(0), Collections.singletonList(
+                        spec(UninstallTransactionManager.Role.CE, 0, data)));
+        journal = manager.stage(journal);
+        journal = manager.markCommitting(journal);
+        File quarantine = new File(journal.entries.get(0).quarantinePath);
+        assertTrue(new UninstallTransactionManager.DefaultFileOperations()
+                .deleteRecursively(quarantine));
+
+        manager.recover(unused -> false, unused -> { });
+
+        assertFalse(data.exists());
+        assertFalse(manager.hasUnresolved(PACKAGE_NAME));
+    }
+
     private static void writeVersionOneCommittingJournal(File file, File root) throws IOException {
         try (DataOutputStream output = new DataOutputStream(new FileOutputStream(file))) {
             output.writeInt(0x554E494E);

@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.nio.file.Files;
 import java.util.Set;
 import java.util.UUID;
 
@@ -289,17 +290,28 @@ public final class UninstallTransactionManager {
                 if (!name.endsWith(".journal")) {
                     continue;
                 }
-                Journal journal = readJournal(file);
+                Journal journal;
+                try {
+                    journal = readJournal(file);
+                } catch (IOException corrupt) {
+                    // A corrupt journal must never block every package
+                    // operation forever (only clear-data cured it).
+                    // Quarantine it aside and keep recovering the rest.
+                    quarantineCorruptJournal(file);
+                    continue;
+                }
                 String expectedName = journal.transactionId + "." + journal.state.fileName + ".journal";
                 if (!name.equals(expectedName)) {
-                    throw new IOException("Uninstall journal filename does not match its contents: " + file);
+                    quarantineCorruptJournal(file);
+                    continue;
                 }
                 Journal old = latestById.get(journal.transactionId);
                 if (old == null) {
                     latestById.put(journal.transactionId, journal);
                 } else {
                     if (!sameOperation(old, journal)) {
-                        throw new IOException("Conflicting uninstall journal states: " + file);
+                        quarantineCorruptJournal(file);
+                        continue;
                     }
                     if (journal.state.ordinal() > old.state.ordinal()) {
                         latestById.put(journal.transactionId, journal);
@@ -338,9 +350,21 @@ public final class UninstallTransactionManager {
         }
 
         private void validateDirectoryPath() throws IOException {
-            File absolute = directory.getAbsoluteFile();
-            if (!absolute.equals(absolute.getCanonicalFile())) {
+            // Ancestors may legitimately be platform symlinks
+            // (/data/user/0 -> /data/data, /sdcard -> /storage/emulated/0);
+            // absolute==canonical rejected every journal on such devices
+            // and blocked all package operations, fresh install included.
+            // Only the journal directory node itself must not be a link.
+            if (Files.isSymbolicLink(directory.toPath())) {
                 throw new IOException("Unsafe uninstall journal directory: " + directory);
+            }
+        }
+
+        private void quarantineCorruptJournal(File file) throws IOException {
+            File aside = new File(directory, file.getName() + ".bad-"
+                    + System.currentTimeMillis());
+            if (!file.renameTo(aside) && file.exists() && !file.delete()) {
+                throw new IOException("Could not quarantine corrupt uninstall journal: " + file);
             }
         }
 
@@ -642,16 +666,29 @@ public final class UninstallTransactionManager {
             boolean quarantineExists = files.exists(quarantine);
             if (!entry.sourceExisted) {
                 if (quarantineExists) {
-                    throw new IOException("Unexpected quarantine for originally absent path: " + quarantine);
+                    files.deleteRecursively(quarantine);
                 }
                 continue;
             }
-            if (sourceExists && !quarantineExists) {
+            if (sourceExists && quarantineExists) {
+                // Source was recreated (reinstall / guest relaunch) while
+                // the old data sat quarantined. The live source wins;
+                // keeping the journal would block this package forever.
+                files.deleteRecursively(quarantine);
                 continue;
             }
-            if (!sourceExists && quarantineExists) {
+            if (!sourceExists && !quarantineExists) {
+                // Quarantine already swept (orphan sweep / clear data of
+                // the external root). Nothing left to restore.
+                continue;
+            }
+            if (sourceExists) {
+                continue;
+            }
+            if (quarantineExists) {
                 File parent = source.getParentFile();
-                if (parent != null && !parent.isDirectory()) {
+                if (parent != null && !parent.isDirectory()
+                        && !parent.mkdirs() && !parent.isDirectory()) {
                     throw new IOException("Uninstall source parent is unavailable: " + parent);
                 }
                 if (!files.rename(quarantine, source)
@@ -660,8 +697,6 @@ public final class UninstallTransactionManager {
                 }
                 continue;
             }
-            throw new IOException("Ambiguous uninstall rollback state for " + source
-                    + " and " + quarantine);
         }
     }
 

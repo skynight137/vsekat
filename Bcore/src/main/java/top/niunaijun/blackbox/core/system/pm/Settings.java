@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -584,12 +585,12 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
                     continue;
                 }
                 File absoluteDirectory = appDirectory.getAbsoluteFile();
-                if (!absoluteDirectory.equals(absoluteDirectory.getCanonicalFile())) {
+                if (Files.isSymbolicLink(absoluteDirectory.toPath())) {
                     throw new IOException("Package directory is a symbolic link: " + appDirectory);
                 }
                 File packageConf = new File(absoluteDirectory, "package.conf");
                 File absoluteConf = packageConf.getAbsoluteFile();
-                if (!absoluteConf.isFile() || !absoluteConf.equals(absoluteConf.getCanonicalFile())) {
+                if (!absoluteConf.isFile() || Files.isSymbolicLink(absoluteConf.toPath())) {
                     throw new IOException("Package settings are missing or unsafe: " + packageConf);
                 }
                 byte[] settingsBytes = BzFileUtils.toByteArray(absoluteConf);

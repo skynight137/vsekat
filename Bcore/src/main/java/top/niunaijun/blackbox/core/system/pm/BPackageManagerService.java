@@ -1137,10 +1137,11 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             File absoluteSource = source.getAbsoluteFile();
             File quarantine = new File(absoluteSource.getParentFile(), ".blackbox-uninstall-"
                     + journal.transactionId + "-" + absoluteSource.getName());
+            // Exact match against the internally derived paths is the
+            // safety check; canonical equality would reject platform
+            // symlink ancestors (/data/user/0, /sdcard) on every device.
             if (!entry.sourcePath.equals(absoluteSource.getPath())
-                    || !entry.quarantinePath.equals(quarantine.getPath())
-                    || !absoluteSource.getPath().equals(absoluteSource.getCanonicalPath())
-                    || !quarantine.getPath().equals(quarantine.getCanonicalPath())) {
+                    || !entry.quarantinePath.equals(quarantine.getPath())) {
                 throw new IOException("Unsafe uninstall journal path for " + journal.packageName);
             }
         }
@@ -2178,6 +2179,20 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                     }
                 }
             }
+            // External root survives clear-data while internal user dirs
+            // do not; derive user ids from there too or external
+            // orphan/quarantine dirs are never swept after a clear.
+            File externalRoot = BEnvironment.getExternalVirtualRoot();
+            File[] externalUserDirs = externalRoot == null ? null
+                    : new File(externalRoot, "storage/emulated").listFiles();
+            if (externalUserDirs != null) {
+                for (File user : externalUserDirs) {
+                    try {
+                        userIds.add(Integer.parseInt(user.getName()));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
             for (int userId : userIds) {
                 java.util.Set<String> registered = new java.util.HashSet<>();
                 synchronized (mPackages) {
@@ -2320,7 +2335,8 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
     private boolean isRegularFileWithoutSymlinks(File file) {
         try {
             File absoluteFile = file.getAbsoluteFile();
-            return absoluteFile.isFile() && absoluteFile.getCanonicalFile().equals(absoluteFile);
+            return absoluteFile.isFile()
+                    && !java.nio.file.Files.isSymbolicLink(absoluteFile.toPath());
         } catch (Throwable invalidPath) {
             return false;
         }

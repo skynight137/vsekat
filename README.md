@@ -108,7 +108,9 @@ for upstream attribution and history.
   spinner up forever), plus Select all / Deselect all. App lists
   are cached per space and refresh incrementally — returning home
   reuses icons/labels unless the installed set changed, and
-  duplicate scans never run in parallel
+  duplicate scans never run in parallel. Uninstall is journaled
+  and self-healing: a leftover/corrupt uninstall journal or
+  quarantine never blocks later installs (no clear-data needed)
 - **Update check (not auto-install):** VSekat checks when the
   app opens (throttled to once an hour) and shows one
   notification per new version; tapping it opens a dialog with

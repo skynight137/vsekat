@@ -2,6 +2,7 @@ package top.niunaijun.blackbox.core.system.pm;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -372,37 +373,18 @@ public final class InstallBackupRecovery {
     }
 
     private static boolean isSymlink(File file) {
-        if (file == null) {
-            return false;
-        }
-        try {
-            File absoluteFile = file.getAbsoluteFile();
-            return !absoluteFile.getCanonicalPath().equals(normalizedAbsolutePath(absoluteFile));
-        } catch (IOException ignored) {
-            // Fail closed: don't traverse a directory if its link status is unknown.
-            return true;
-        }
+        // Node itself only: platform symlink ancestors (/data/user/0,
+        // /sdcard) made canonical!=absolute for every path and disabled
+        // recovery on real devices.
+        return file != null && Files.isSymbolicLink(file.toPath());
     }
 
     private static boolean hasSymlinkParent(File file) {
         if (file == null) {
             return true;
         }
-        try {
-            File parent = file.getAbsoluteFile().getParentFile();
-            return parent != null
-                    && !parent.getCanonicalPath().equals(normalizedAbsolutePath(parent));
-        } catch (IOException ignored) {
-            return true;
-        }
-    }
-
-    private static String normalizedAbsolutePath(File file) {
-        String path = file.getAbsolutePath();
-        while (path.length() > 1 && path.endsWith(File.separator)) {
-            path = path.substring(0, path.length() - File.separator.length());
-        }
-        return path;
+        File parent = file.getAbsoluteFile().getParentFile();
+        return parent != null && Files.isSymbolicLink(parent.toPath());
     }
 
     private static void sortNewestFirst(List<File> backups) {
