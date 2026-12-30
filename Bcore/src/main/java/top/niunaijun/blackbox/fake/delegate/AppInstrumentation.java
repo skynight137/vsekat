@@ -368,6 +368,18 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     }
 
     private static boolean shouldFallbackToPlainApplication(String className, Context context, Throwable t) {
+        // Never plain-fallback a manifest Application subclass:
+        // guest activities cast getApplication() to that subclass
+        // (X-plore: Application cannot be cast to Xplore.App,
+        // crash-loop live). Plain fallback only ever converts a
+        // diagnosable instantiate failure into a ClassCast loop;
+        // surface the original failure instead.
+        if (!Application.class.getName().equals(className)
+                && !isFrameworkApplicationClass(className)) {
+            Log.e(TAG, "Guest Application instantiate failed, class="
+                    + className + " (no plain fallback)", t);
+            return false;
+        }
         if (Application.class.getName().equals(className) || isFrameworkApplicationClass(className)) {
             return false;
         }

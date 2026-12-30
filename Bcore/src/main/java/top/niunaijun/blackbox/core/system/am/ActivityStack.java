@@ -177,9 +177,13 @@ public class ActivityStack {
             notStartToFront = true;
         }
 
+        // Flags equality excluded: launcher relaunches carry
+        // varying NEW_TASK/CLEAR_TOP combinations for the same
+        // root activity; requiring identical flags made the
+        // reuse path unreachable and stacked duplicate guest
+        // activities/tasks instead of bringing the task front.
         boolean startTaskToFront = !notStartToFront
-                && ComponentUtils.intentFilterEquals(taskRecord.rootIntent, intent)
-                && taskRecord.rootIntent.getFlags() == intent.getFlags();
+                && ComponentUtils.intentFilterEquals(taskRecord.rootIntent, intent);
 
         if (startTaskToFront)
             return 0;
@@ -317,7 +321,15 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        // No MULTIPLE_TASK: live recents showed three separate
+        // [B0]Chrome tasks for one guest because MULTIPLE_TASK
+        // forces a new document task on every launch. The shadow
+        // intent carries a stable guest identity (action+data per
+        // package/user, set in getStartStubActivityIntentInner),
+        // so NEW_DOCUMENT reuses the existing task for the same
+        // guest and creates a separate one per guest/space —
+        // the behaviour Xi verified in ParallelX (background,
+        // relaunch from space, same single task, onNewIntent).
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
@@ -403,6 +415,15 @@ public class ActivityStack {
                 typedArray.recycle();
             }
         }
+        // Stable task identity per guest/space: document-task
+        // reuse keys on baseIntent filter equality, so the shadow
+        // must distinguish guests (all ProxyActivity stubs share
+        // one taskAffinity) while staying identical across
+        // relaunches of the same guest. Without this every launch
+        // looked like a new document (three Chrome tasks live).
+        shadow.setAction("com.vsekat.space.action.GUEST_TASK");
+        shadow.setData(android.net.Uri.parse("vsekat://guest/" + userId
+                + "/" + activityInfo.packageName));
         IntentSanitizer.sanitizeClassExtrasForIpc(intent);
         ProxyActivityRecord.saveStub(shadow, intent, target.mActivityInfo, target.mActivityRecord, target.mUserId);
         return shadow;

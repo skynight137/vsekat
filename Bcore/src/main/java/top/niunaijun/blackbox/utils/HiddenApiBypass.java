@@ -50,8 +50,16 @@ public final class HiddenApiBypass {
         }
         String route = "lsposed-unsafe";
         try {
+            // "L" is the canonical LSPosed prefix (every class
+            // signature starts with L). The empty prefix shipped in
+            // batch24 returned true live but did not exempt:
+            // Field.artField still NoSuchField on Android 12 /
+            // targetSdk 30, exemption java=false, PairIP guests
+            // died on hidden InstallSourceInfo constructor.
             boolean ok = org.lsposed.hiddenapibypass.HiddenApiBypass
-                    .setHiddenApiExemptions("");
+                    .setHiddenApiExemptions("L");
+            org.lsposed.hiddenapibypass.HiddenApiBypass
+                    .addHiddenApiExemptions("L");
             if (!ok) {
                 throw new IllegalStateException(
                         "setHiddenApiExemptions returned false");
@@ -83,14 +91,41 @@ public final class HiddenApiBypass {
 
     /** Hidden members the engine cannot run without. */
     private static void verify() throws Exception {
-        // Field.artField is what native init needs.
-        Field artField = Field.class.getDeclaredField("artField");
-        artField.setAccessible(true);
         // Guest attach: server kills the process when this is null.
         Class<?> activityThread = Class.forName("android.app.ActivityThread");
         Method getApplicationThread =
                 activityThread.getDeclaredMethod("getApplicationThread");
         getApplicationThread.setAccessible(true);
+        // PairIP guests read InstallSourceInfo during Application
+        // creation; its constructor is hidden. This is the member
+        // whose denial killed X-plore live (plain Application
+        // fallback -> ClassCast crash-loop).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return;
+        }
+        Class<?> installSourceInfo =
+                Class.forName("android.content.pm.InstallSourceInfo");
+        boolean ctorVisible = false;
+        for (java.lang.reflect.Constructor<?> ctor
+                : installSourceInfo.getDeclaredConstructors()) {
+            ctor.setAccessible(true);
+            ctorVisible = true;
+        }
+        if (!ctorVisible) {
+            throw new NoSuchMethodException(
+                    "InstallSourceInfo constructor not visible");
+        }
+        // Field.artField is what native init wants, but it is not
+        // present on every ROM (live joyeuse Android 12:
+        // NoSuchField even though other members may exempt), so it
+        // is diagnostic only, never the verify gate.
+        try {
+            Field artField = Field.class.getDeclaredField("artField");
+            artField.setAccessible(true);
+            Log.i(TAG, "verify: Field.artField reachable");
+        } catch (Throwable t) {
+            Log.w(TAG, "verify: Field.artField unreachable (non-fatal): " + t);
+        }
     }
 
     private static void metaReflectionExempt() throws Exception {

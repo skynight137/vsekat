@@ -72,7 +72,7 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
      * ZENINXOP Play fixes are paid-only); VirtualApp lineage patches
      * service fields in multiple locations, not only sCache.
      */
-    private void patchCachedConnectivityManagers(Object proxyInvocation) {
+    private java.util.LinkedHashSet<Context> collectContexts() {
         java.util.LinkedHashSet<Context> contexts = new java.util.LinkedHashSet<>();
         try {
             Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
@@ -117,6 +117,11 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
         } catch (Throwable error) {
             Slog.w(TAG, "connectivity context lookup failed: " + error);
         }
+        return contexts;
+    }
+
+    private void patchCachedConnectivityManagers(Object proxyInvocation) {
+        java.util.LinkedHashSet<Context> contexts = collectContexts();
         int patched = 0;
         for (Context context : contexts) {
             patched += patchServiceCacheOf(context, proxyInvocation);
@@ -216,8 +221,11 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
             if (cached != this) return true;
             // A cached CM whose mService is not our proxy means some
             // path recreated it around the hook; re-inject to patch.
-            Context host = top.niunaijun.blackbox.BlackBoxCore.getContext();
-            if (host != null) {
+            // Scan guest contexts too: Play Cronet captured a CM from
+            // the guest application context (created after inject),
+            // host-only check returned false, intercept never fired
+            // (patched count=1, Stub$Proxy stack, live 19:54:35).
+            for (Context host : collectContexts()) {
                 Context current = host;
                 while (current != null) {
                     Object[] cache = serviceCacheOf(current);

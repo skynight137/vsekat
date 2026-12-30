@@ -216,7 +216,16 @@ install over each other; local fallback is 0.1.0 / 100.
   the in-house meta-reflection route is blocked on Android 11+
   at target 30 — live 2026-12-30 guest attach was killed with
   exemption native=false java=false — and remains only as a
-  fallback for older Android). Raising past 30 (31 exported /
+  fallback for older Android). Batch25 live correction: the
+  empty exemption prefix returned true but did not exempt
+  (java=false again on dev-79, PairIP guests died on the hidden
+  InstallSourceInfo constructor); the canonical `L` prefix is
+  used now and verification checks members the engine needs
+  (getApplicationThread, InstallSourceInfo constructor), with
+  Field.artField diagnostic-only. Guest tasks carry a stable
+  per-guest/space document identity so relaunching a guest
+  reuses its task instead of stacking duplicate recents tasks.
+  Raising past 30 (31 exported /
   PendingIntent mutability, 33 media split, 34 FGS types) needs
   its own audit + live evidence; guest behaviour at 30 is proven
   only where a live run says so.

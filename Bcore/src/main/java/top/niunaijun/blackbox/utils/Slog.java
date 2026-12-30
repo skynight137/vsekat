@@ -11,8 +11,13 @@ public final class Slog {
     private Slog() {
     }
 
+    // Debug/verbose gated: unconditional debug logging in hook
+    // hot paths (connectivity, package manager) is log-storm
+    // overhead in every guest process. Enable per tag with
+    // setprop log.tag.<TAG> DEBUG when diagnosing.
     public static int v(String tag, String msg) {
-        return Log.println(Log.VERBOSE, tag, msg);
+        return Log.isLoggable(tag, Log.VERBOSE)
+                ? Log.println(Log.VERBOSE, tag, msg) : 0;
     }
 
     public static int v(String tag, String msg, Throwable tr) {
@@ -22,13 +27,15 @@ public final class Slog {
 
     
     public static int d(String tag, String msg) {
-        return Log.println(Log.DEBUG, tag, msg);
+        return Log.isLoggable(tag, Log.DEBUG)
+                ? Log.println(Log.DEBUG, tag, msg) : 0;
     }
 
     
     public static int d(String tag, String msg, Throwable tr) {
-        return Log.println(Log.DEBUG, tag,
-                msg + '\n' + Log.getStackTraceString(tr));
+        return Log.isLoggable(tag, Log.DEBUG)
+                ? Log.println(Log.DEBUG, tag,
+                        msg + '\n' + Log.getStackTraceString(tr)) : 0;
     }
 
     
