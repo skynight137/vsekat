@@ -253,6 +253,10 @@ install over each other; local fallback is 0.1.0 / 100.
   trapped Chromium first-run (Chrome/Lemur) on the default-browser
   step at Welcome until close/reopen. Browsers must run without
   GMS and without the browser role, as in other virtual spaces.
+- The ActivityThread H callback never crashes the main thread:
+  reflection results are null-checked before unboxing (a null
+  `getTaskForActivity` result falls back to taskId -1 with a context
+  log) and handler failures are logged with message/guest context.
 - Guest install source is reported consistently as Play Store
   (`com.android.vending`) in both `getInstallerPackageName` and
   `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)

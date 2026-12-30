@@ -93,6 +93,12 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                     return mOtherCallback.handleMessage(msg);
                 }
                 return false;
+            } catch (Throwable t) {
+                // Never crash the main thread from the H callback;
+                // log context and let the system handle the message.
+                Slog.e(TAG, "handleMessage failed what=" + msg.what
+                        + " guest=" + BActivityThread.getAppPackageName(), t);
+                return false;
             } finally {
                 mBeing.set(false);
             }
@@ -169,7 +175,15 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                 return true;
             }
 
-            int taskId = BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).getTaskForActivity(token, false);
+            // Reflection proxy returns null when the underlying call
+            // fails; unboxing it crashed the main thread with
+            // Integer.intValue NPE inside Handler.dispatchMessage.
+            Integer taskIdBoxed = BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).getTaskForActivity(token, false);
+            int taskId = taskIdBoxed != null ? taskIdBoxed : -1;
+            if (taskIdBoxed == null) {
+                Slog.e(TAG, "getTaskForActivity returned null for " + activityInfo.packageName
+                        + " user=" + stubRecord.mUserId + " token=" + token + ", using taskId=-1");
+            }
             BlackBoxCore.getBActivityManager().onActivityCreated(taskId, token, stubRecord.mActivityRecord);
 
             if(BuildCompat.isTiramisu()){
