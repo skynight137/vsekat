@@ -10,7 +10,7 @@ updates:
     # Default limit (5) is exhausted by historical closed dependabot PRs
     # counted as existing pull requests on the owner's other repos; raise
     # so new updates can open.
-    open-pull-requests-limit: 20
+    open-pull-requests-limit: 0
 
   # GitHub Actions workflow dependencies (.github/workflows/*.yml).
   - package-ecosystem: "github-actions"
@@ -18,4 +18,4 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 20
+    open-pull-requests-limit: 0

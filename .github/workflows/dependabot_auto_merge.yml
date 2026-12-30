@@ -14,10 +14,10 @@ name: Dependabot auto-merge
 # analyzes those commits on the next triggering merge. That matches the
 # content: dependabot bumps are chore-class and never release on their own.
 
+# Manual-only (Xi order): Dependabot version updates disabled
+# (dependabot.yml limit 0); workflow also disabled via API.
 on:
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 permissions:
   contents: write
