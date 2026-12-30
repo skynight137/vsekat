@@ -236,6 +236,14 @@ public class BPackage implements Parcelable {
         this.applicationInfo = in.readParcelable(ApplicationInfo.class.getClassLoader());
         this.mVersionName = in.readString();
         this.baseCodePath = in.readString();
+        if (this.baseCodePath == null || this.baseCodePath.isEmpty()) {
+            // Heal settings persisted while baseCodePath reflection
+            // was denied at targetSdk 30: sourceDir is the same path.
+            this.baseCodePath = PackageParserAccess.chooseCodePath(null,
+                    this.applicationInfo == null ? null : this.applicationInfo.sourceDir,
+                    this.applicationInfo == null ? null
+                            : this.applicationInfo.publicSourceDir);
+        }
         this.mSharedUserLabel = in.readInt();
         this.configPreferences = in.createTypedArrayList(ConfigurationInfo.CREATOR);
         this.reqFeatures = in.createTypedArrayList(FeatureInfo.CREATOR);

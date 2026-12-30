@@ -273,7 +273,13 @@ install over each other; local fallback is 0.1.0 / 100.
   signer identity is filled from the public archive-info API, and
   the Java hidden-API exemption always runs alongside the native
   one in non-main processes (native success alone did not prove
-  the exemption took effect).
+  the exemption took effect). `Package.baseCodePath` is also
+  max-target-o and reflection-denied at target 30: it falls back
+  to the public `ApplicationInfo.sourceDir` (same base APK path),
+  the installer heals it from the APK it parsed, settings
+  persisted with a null baseCodePath heal on load, and
+  post-install verification logs the exact failing check instead
+  of only "settings or code files could not be verified".
 - Guest install source is reported consistently as Play Store
   (`com.android.vending`) in both `getInstallerPackageName` and
   `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)

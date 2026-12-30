@@ -18,6 +18,11 @@ public class CopyExecutor implements Executor {
 
     @Override
     public int exec(BPackageSettings ps, InstallOption option, int userId) {
+        if (ps.pkg.baseCodePath == null || ps.pkg.baseCodePath.isEmpty()) {
+            Slog.e(TAG, "No baseCodePath for " + ps.pkg.packageName
+                    + "; refusing copy step instead of persisting a broken package");
+            return -1;
+        }
         try {
             if (!option.isFlag(InstallOption.FLAG_SYSTEM)) {
                 NativeUtils.copyNativeLib(new File(ps.pkg.baseCodePath), BEnvironment.getAppLibDir(ps.pkg.packageName));

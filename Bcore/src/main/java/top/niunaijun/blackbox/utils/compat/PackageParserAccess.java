@@ -83,6 +83,28 @@ public final class PackageParserAccess {
         return second;
     }
 
+    /**
+     * First non-empty code path. Package.baseCodePath is
+     * max-target-o: reflection is denied at targetSdk 30 (observed
+     * live, guest install then persisted a null baseCodePath and
+     * failed post-install verification). ApplicationInfo.sourceDir
+     * is a public field carrying the same base APK path, so it is
+     * the fallback, then publicSourceDir.
+     */
+    public static String chooseCodePath(String reflected, String sourceDir,
+                                        String publicSourceDir) {
+        if (reflected != null && !reflected.isEmpty()) {
+            return reflected;
+        }
+        if (sourceDir != null && !sourceDir.isEmpty()) {
+            return sourceDir;
+        }
+        if (publicSourceDir != null && !publicSourceDir.isEmpty()) {
+            return publicSourceDir;
+        }
+        return null;
+    }
+
     // ---- Package ----
 
     public static boolean isUsable(PackageParser.Package pkg) {
@@ -127,8 +149,17 @@ public final class PackageParserAccess {
     }
 
     public static String baseCodePath(PackageParser.Package pkg) {
-        return safe("baseCodePath",
+        String reflected = safe("baseCodePath",
                 () -> pkg == null ? null : BRPackageParserPackage.get(pkg).baseCodePath());
+        ApplicationInfo info = applicationInfo(pkg);
+        String chosen = chooseCodePath(reflected,
+                info == null ? null : info.sourceDir,
+                info == null ? null : info.publicSourceDir);
+        if (chosen != null && !chosen.equals(reflected)) {
+            warnOnce("baseCodePath#fallback",
+                    "baseCodePath reflection denied; using ApplicationInfo sourceDir");
+        }
+        return chosen;
     }
 
     public static String versionName(PackageParser.Package pkg) {

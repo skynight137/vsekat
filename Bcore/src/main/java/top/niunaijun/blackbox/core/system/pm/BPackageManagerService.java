@@ -1543,6 +1543,22 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 appIdRegistryJournalActive = true;
             }
             bPackageSettings = mSettings.getPackageLPw(parsedPackageName, aPackage, option);
+            if (bPackageSettings.pkg.baseCodePath == null
+                    || bPackageSettings.pkg.baseCodePath.isEmpty()
+                    || !new File(bPackageSettings.pkg.baseCodePath).isFile()) {
+                // The installer knows the base APK it parsed; a denied
+                // baseCodePath reflection must not persist null and
+                // fail post-install verification (batch23 live).
+                Slog.w(TAG, "Healing baseCodePath for " + parsedPackageName
+                        + " from install source " + apkFile.getAbsolutePath());
+                bPackageSettings.pkg.baseCodePath = apkFile.getAbsolutePath();
+                if (bPackageSettings.pkg.applicationInfo != null) {
+                    bPackageSettings.pkg.applicationInfo.sourceDir =
+                            apkFile.getAbsolutePath();
+                    bPackageSettings.pkg.applicationInfo.publicSourceDir =
+                            apkFile.getAbsolutePath();
+                }
+            }
             bPackageSettings.setRestoreInstallId(restoreInstallId);
             installingSettings = bPackageSettings;
 
@@ -2276,22 +2292,40 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         try {
             File packageConf = new File(directory, "package.conf");
             if (!isRegularFileWithoutSymlinks(packageConf)) {
+                Slog.w(TAG, "Package directory unusable for " + packageName
+                        + ": package.conf missing or symlinked at "
+                        + packageConf.getAbsolutePath());
                 return false;
             }
             byte[] settingsBytes = BzFileUtils.toByteArray(packageConf);
             if (settingsBytes == null || settingsBytes.length == 0) {
+                Slog.w(TAG, "Package directory unusable for " + packageName
+                        + ": package.conf empty");
                 return false;
             }
             parcel.unmarshall(settingsBytes, 0, settingsBytes.length);
             parcel.setDataPosition(0);
             BPackageSettings packageSettings = new BPackageSettings(parcel);
+            boolean storage = packageSettings.installOption != null
+                    && packageSettings.installOption.isFlag(InstallOption.FLAG_STORAGE);
+            boolean system = packageSettings.installOption != null
+                    && packageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM);
             if (packageSettings.pkg == null
                     || !packageName.equals(packageSettings.pkg.packageName)
                     || packageSettings.installOption == null
                     || packageSettings.pkg.applicationInfo == null
                     || !isUsableCodePath(packageSettings.pkg.baseCodePath, packageName, directory,
-                    packageSettings.installOption.isFlag(InstallOption.FLAG_STORAGE),
-                    packageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM))) {
+                    storage, system)) {
+                Slog.w(TAG, "Package directory unusable for " + packageName
+                        + ": pkg=" + (packageSettings.pkg != null)
+                        + " persistedName=" + (packageSettings.pkg == null ? null
+                                : packageSettings.pkg.packageName)
+                        + " installOption=" + (packageSettings.installOption != null)
+                        + " applicationInfo=" + (packageSettings.pkg != null
+                                && packageSettings.pkg.applicationInfo != null)
+                        + " baseCodePath=" + (packageSettings.pkg == null ? null
+                                : packageSettings.pkg.baseCodePath)
+                        + " storage=" + storage + " system=" + system);
                 return false;
             }
 
@@ -2299,14 +2333,18 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             if (splitSourceDirs != null) {
                 for (String splitSourceDir : splitSourceDirs) {
                     if (!isUsableCodePath(splitSourceDir, packageName, directory,
-                            packageSettings.installOption.isFlag(InstallOption.FLAG_STORAGE),
-                            packageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM))) {
+                            storage, system)) {
+                        Slog.w(TAG, "Package directory unusable for " + packageName
+                                + ": split code path unusable: " + splitSourceDir
+                                + " storage=" + storage + " system=" + system);
                         return false;
                     }
                 }
             }
             return true;
         } catch (Throwable invalidSettings) {
+            Slog.w(TAG, "Package directory unusable for " + packageName
+                    + ": settings unreadable", invalidSettings);
             return false;
         } finally {
             parcel.recycle();

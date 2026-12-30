@@ -320,6 +320,14 @@ public class PackageManagerCompat {
             return null;
         }
         String sourceDir = p.baseCodePath;
+        if (sourceDir == null || sourceDir.isEmpty()) {
+            // baseCodePath reflection is denied at targetSdk 30;
+            // never overwrite a good sourceDir with null.
+            sourceDir = p.applicationInfo == null ? null : p.applicationInfo.sourceDir;
+            if (sourceDir != null && !sourceDir.isEmpty()) {
+                p.baseCodePath = sourceDir;
+            }
+        }
         if (p.applicationInfo == null) {
             p.applicationInfo = BlackBoxCore.getPackageManager()
                     .getPackageArchiveInfo(sourceDir, 0).applicationInfo;

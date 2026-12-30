@@ -48,6 +48,21 @@ public class PackageParserAccessTest {
     }
 
     @Test
+    public void chooseCodePathFallsBackWhenReflectionDenied() {
+        // baseCodePath is max-target-o: denied at targetSdk 30, the
+        // public ApplicationInfo.sourceDir carries the same path.
+        assertEquals("/data/app/base.apk", PackageParserAccess.chooseCodePath(
+                "/data/app/base.apk", "/other/base.apk", "/public/base.apk"));
+        assertEquals("/data/app/base.apk", PackageParserAccess.chooseCodePath(
+                null, "/data/app/base.apk", "/public/base.apk"));
+        assertEquals("/data/app/base.apk", PackageParserAccess.chooseCodePath(
+                "", "/data/app/base.apk", null));
+        assertEquals("/public/base.apk", PackageParserAccess.chooseCodePath(
+                null, null, "/public/base.apk"));
+        assertNull(PackageParserAccess.chooseCodePath(null, "", null));
+    }
+
+    @Test
     public void signaturesFromNullDetailsIsNullNotCrash() {
         assertNull(PackageParserAccess.signaturesFromDetails(null));
         assertFalse(PackageParserAccess.isUsable(null));

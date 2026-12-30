@@ -737,6 +737,27 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
             BPackageSettings bPackageSettings = new BPackageSettings(packageSettingsIn);
             bPackageSettings.setRestoreInstallId(
                     BPackageSettings.readOptionalRestoreInstallIdTrailer(packageSettingsIn));
+            if ((bPackageSettings.pkg.baseCodePath == null
+                    || bPackageSettings.pkg.baseCodePath.isEmpty())
+                    && bPackageSettings.installOption != null
+                    && bPackageSettings.installOption.isFlag(InstallOption.FLAG_STORAGE)
+                    && !bPackageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
+                // Settings persisted while baseCodePath reflection was
+                // denied at targetSdk 30 (batch23): a storage install's
+                // base APK lives at the well-known package-local path.
+                File storedBase = BEnvironment.getBaseApkDir(packageName);
+                if (storedBase.isFile()) {
+                    Slog.w(TAG, "Healing persisted null baseCodePath for "
+                            + packageName + " -> " + storedBase.getAbsolutePath());
+                    bPackageSettings.pkg.baseCodePath = storedBase.getAbsolutePath();
+                    if (bPackageSettings.pkg.applicationInfo != null) {
+                        bPackageSettings.pkg.applicationInfo.sourceDir =
+                                storedBase.getAbsolutePath();
+                        bPackageSettings.pkg.applicationInfo.publicSourceDir =
+                                storedBase.getAbsolutePath();
+                    }
+                }
+            }
             if (!bPackageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM)
                     && !PackageCodePathValidator.areUsableCodeFiles(
                     bPackageSettings.pkg.baseCodePath,
