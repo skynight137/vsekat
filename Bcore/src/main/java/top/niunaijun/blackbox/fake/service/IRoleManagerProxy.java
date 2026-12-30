@@ -41,8 +41,15 @@ public class IRoleManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (isGuestBrowserRole(args)) {
-                Slog.d(TAG, "Browser role is available to guest " + getGuestPackage());
-                return true;
+                // Not available inside a space: a guest can never hold
+                // the host browser role (isRoleHeld is always false and
+                // role requests are declined), so claiming availability
+                // traps Chromium first-run on its default-browser step,
+                // polling isRoleAvailable and never advancing past
+                // Welcome until close/reopen. Reporting unavailable
+                // makes first-run skip that step, like other virtual
+                // spaces where no default-browser role exists.
+                return false;
             }
             return method.invoke(who, args);
         }
@@ -53,8 +60,15 @@ public class IRoleManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (isGuestBrowserRole(args)) {
-                Slog.d(TAG, "Browser role is available to guest " + getGuestPackage());
-                return true;
+                // Not available inside a space: a guest can never hold
+                // the host browser role (isRoleHeld is always false and
+                // role requests are declined), so claiming availability
+                // traps Chromium first-run on its default-browser step,
+                // polling isRoleAvailable and never advancing past
+                // Welcome until close/reopen. Reporting unavailable
+                // makes first-run skip that step, like other virtual
+                // spaces where no default-browser role exists.
+                return false;
             }
             return method.invoke(who, args);
         }

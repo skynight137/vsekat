@@ -247,6 +247,12 @@ install over each other; local fallback is 0.1.0 / 100.
   Files-and-media tiers: all-files (`MANAGE_EXTERNAL_STORAGE`),
   media-only (`READ_EXTERNAL_STORAGE` maxSdk 32 on Android 11/12,
   `READ_MEDIA_*` on 13+), don't allow.
+- The host browser role is reported unavailable inside spaces
+  (`isRoleAvailable(ROLE_BROWSER)=false`, held=false, role requests
+  declined): a guest can never hold it, and claiming availability
+  trapped Chromium first-run (Chrome/Lemur) on the default-browser
+  step at Welcome until close/reopen. Browsers must run without
+  GMS and without the browser role, as in other virtual spaces.
 - Guest install source is reported consistently as Play Store
   (`com.android.vending`) in both `getInstallerPackageName` and
   `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)
