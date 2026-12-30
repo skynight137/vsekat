@@ -37,12 +37,42 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     }
 
     @Override
+    public android.os.IInterface queryLocalInterface(String descriptor) {
+        android.os.IInterface local = super.queryLocalInterface(descriptor);
+        Slog.i(TAG, "queryLocalInterface descriptor=" + descriptor
+                + " local=" + (local == null ? null : local.getClass().getName())
+                + " interfaces=" + java.util.Arrays.toString(
+                        local == null ? new Class<?>[0] : local.getClass().getInterfaces()));
+        return local;
+    }
+
+    @Override
+    public boolean transact(int code, android.os.Parcel data,
+                            android.os.Parcel reply, int flags)
+            throws android.os.RemoteException {
+        Slog.i(TAG, "transact code=" + code + " (binder wrapped, handler bypassed)");
+        return super.transact(code, data, reply, flags);
+    }
+
+    @Override
     protected void inject(Object baseInvocation, Object proxyInvocation) {
         replaceSystemService(Context.CONNECTIVITY_SERVICE);
         patchCachedConnectivityManagers(proxyInvocation);
-        Slog.d(TAG, "connectivity proxy installed, sCache="
-                + BRServiceManager.get().sCache().get(Context.CONNECTIVITY_SERVICE)
-                + " proxyService=" + proxyInvocation);
+        Object cached = BRServiceManager.get().sCache()
+                .get(Context.CONNECTIVITY_SERVICE);
+        Object viaGetService = BRServiceManager.get()
+                .getService(Context.CONNECTIVITY_SERVICE);
+        Object viaAsInterface = BRIConnectivityManagerStub.get()
+                .asInterface((android.os.IBinder) viaGetService);
+        Slog.i(TAG, "connectivity proxy installed, sCacheIsThis=" + (cached == this)
+                + " getServiceIsThis=" + (viaGetService == this)
+                + " getServiceClass=" + (viaGetService == null ? null
+                        : viaGetService.getClass().getName())
+                + " asInterfaceClass=" + (viaAsInterface == null ? null
+                        : viaAsInterface.getClass().getName())
+                + " asInterfaceIsProxy=" + (viaAsInterface == proxyInvocation)
+                + " baseClass=" + (baseInvocation == null ? null
+                        : baseInvocation.getClass().getName()));
     }
 
     /**
