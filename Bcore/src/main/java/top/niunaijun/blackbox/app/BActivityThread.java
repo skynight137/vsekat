@@ -1315,7 +1315,33 @@ public class BActivityThread extends IBActivityThread.Stub {
 
     @Override
     public IBinder getActivityThread() {
-        return BRActivityThread.get(BlackBoxCore.mainThread()).getApplicationThread();
+        Object mainThread = BlackBoxCore.mainThread();
+        IBinder binder = BRActivityThread.get(mainThread).getApplicationThread();
+        if (binder != null) {
+            return binder;
+        }
+        // Hidden-API denial makes the reflection stub return null and
+        // the server then kills this guest process at attach (live
+        // 2026-12-30, targetSdk 30). AOSP getApplicationThread() is
+        // just mAppThread.asBinder(); read the field directly so a
+        // partial exemption cannot strand the guest.
+        try {
+            Object appThread = BRActivityThread.get(mainThread).mAppThread();
+            if (appThread instanceof IInterface) {
+                binder = ((IInterface) appThread).asBinder();
+            }
+            if (binder == null && appThread != null) {
+                Method asBinder = appThread.getClass().getMethod("asBinder");
+                asBinder.setAccessible(true);
+                binder = (IBinder) asBinder.invoke(appThread);
+            }
+        } catch (Throwable t) {
+            Log.w("BActivityThread",
+                    "mAppThread.asBinder fallback failed: " + t);
+        }
+        Log.w("BActivityThread", "getApplicationThread reflection null, "
+                + "mAppThread fallback binder=" + binder);
+        return binder;
     }
 
     @Override

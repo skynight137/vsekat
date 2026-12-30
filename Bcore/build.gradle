@@ -82,6 +82,10 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.2.0'
 
     implementation 'com.moandjiezana.toml:toml4j:0.7.2'
+    // Maven Central (official source). Unsafe route: meta-reflection
+    // exemption is blocked on Android 11+ / targetSdk 30 (live:
+    // native=false java=false, guest process killed at attach).
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.2'
 
 
     testImplementation libs.junit

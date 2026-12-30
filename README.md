@@ -211,8 +211,12 @@ install over each other; local fallback is 0.1.0 / 100.
   needs the all-files grant), package visibility is covered by
   the declared `QUERY_ALL_PACKAGES`, heap pointer tagging is
   opted out (`allowNativeHeapPointerTagging=false`) for the
-  native hook engine, non-SDK restrictions rely on the existing
-  HiddenApiBypass exemption. Raising past 30 (31 exported /
+  native hook engine, non-SDK restrictions rely on the LSPosed
+  AndroidHiddenApiBypass exemption (Maven Central, Unsafe route;
+  the in-house meta-reflection route is blocked on Android 11+
+  at target 30 — live 2026-12-30 guest attach was killed with
+  exemption native=false java=false — and remains only as a
+  fallback for older Android). Raising past 30 (31 exported /
   PendingIntent mutability, 33 media split, 34 FGS types) needs
   its own audit + live evidence; guest behaviour at 30 is proven
   only where a live run says so.
@@ -223,7 +227,8 @@ install over each other; local fallback is 0.1.0 / 100.
   were removed; the GitHub/Gitee-only libraries were replaced
   with in-house implementations: RVAdapter, StateView,
   CornerLabelView, SimpleSearchView (now SearchView),
-  FreeReflection (now Bcore HiddenApiBypass), and the source-less
+  FreeReflection (now LSPosed AndroidHiddenApiBypass from
+  Maven Central, wrapped by Bcore HiddenApiBypass), and the source-less
   local AARs catloading/floatingview (now LoadingDialog /
   FloatingView). Remaining low-rate/legacy dependencies from
   Maven Central (hardening list):
