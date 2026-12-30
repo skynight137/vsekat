@@ -126,8 +126,29 @@ public class ActivityManagerCommonProxy {
                         GET_META_DATA,
                         StartActivityCompat.getResolvedType(args),
                         BActivityThread.getUserId());
-                if (candidates != null && !candidates.isEmpty()) {
-                    resolveInfo = candidates.get(0);
+                resolveInfo = preferExternalCandidate(candidates);
+            }
+            if (resolveInfo == null) {
+                // External app from a guest must stay in the same
+                // space when that app is installed there (live v80:
+                // YouTube via Chrome in-space escaped to host
+                // app.morphe.android.youtube task t27011). Virtual
+                // resolve can miss split-defined activities; if the
+                // host-resolved package is a guest in this space,
+                // route to the guest instead of the host.
+                ResolveInfo hostResolve = BlackBoxCore.getContext().getPackageManager()
+                        .resolveActivity(intent, GET_META_DATA);
+                if (hostResolve != null && hostResolve.activityInfo != null
+                        && !hostResolve.activityInfo.packageName.equals(
+                                BActivityThread.getAppPackageName())
+                        && BlackBoxCore.get().isInstalled(
+                                hostResolve.activityInfo.packageName,
+                                BActivityThread.getUserId())) {
+                    Slog.i(TAG, "External intent routed to guest in same space: "
+                            + hostResolve.activityInfo.packageName
+                            + " userId=" + BActivityThread.getUserId()
+                            + " intent=" + intent);
+                    resolveInfo = hostResolve;
                 }
             }
             if (resolveInfo == null) {
@@ -149,7 +170,7 @@ public class ActivityManagerCommonProxy {
                             StartActivityCompat.getResolvedType(args),
                             BActivityThread.getUserId());
                     if (candidates != null && !candidates.isEmpty()) {
-                        resolveInfo = candidates.get(0);
+                        resolveInfo = preferExternalCandidate(candidates);
                     }
                 }
                 if (resolveInfo == null) {
@@ -190,6 +211,23 @@ public class ActivityManagerCommonProxy {
                     StartActivityCompat.getFlags(args),
                     StartActivityCompat.getOptions(args));
             return 0;
+        }
+
+        // VIEW/external intents often match both the caller
+        // (browser) and the target app in the space; equal-priority
+        // resolve returns null and candidates.get(0) can pick the
+        // caller, swallowing the external launch. Prefer a
+        // different package than the caller.
+        private ResolveInfo preferExternalCandidate(java.util.List<ResolveInfo> candidates) {
+            if (candidates == null || candidates.isEmpty()) return null;
+            String caller = BActivityThread.getAppPackageName();
+            for (ResolveInfo candidate : candidates) {
+                if (candidate.activityInfo != null
+                        && !candidate.activityInfo.packageName.equals(caller)) {
+                    return candidate;
+                }
+            }
+            return candidates.get(0);
         }
 
         private Intent getIntent(Object[] args) {

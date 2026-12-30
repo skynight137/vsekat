@@ -225,6 +225,11 @@ install over each other; local fallback is 0.1.0 / 100.
   Field.artField diagnostic-only. Guest tasks carry a stable
   per-guest/space document identity so relaunching a guest
   reuses its task instead of stacking duplicate recents tasks.
+  Batch26: launcher relaunch resumes the existing guest activity
+  (no recreate), external intents from a guest route to the same
+  app installed in that space instead of escaping to the host,
+  and connectivity *ForUid uid rewriting also applies on the raw
+  binder-transact path Cronet actually takes.
   Raising past 30 (31 exported /
   PendingIntent mutability, 33 media split, 34 FGS types) needs
   its own audit + live evidence; guest behaviour at 30 is proven

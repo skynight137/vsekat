@@ -166,6 +166,36 @@ public class ActivityStack {
         }
 
         
+        // Launcher relaunch of a guest that already has a live task
+        // in this space must resume that activity, not recreate it
+        // (live v80 Chrome: 1 host task, but every relaunch from
+        // the space STARTed a fresh shadow ProxyActivity and the
+        // search state restarted). Affinity lookup can miss when
+        // the healed/split activity info carries a different
+        // affinity than the record created at first launch, so
+        // fall back to same package+user with an unfinished top.
+        boolean launcherRelaunch = Intent.ACTION_MAIN.equals(intent.getAction())
+                && (intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                || intent.hasCategory(Intent.CATEGORY_INFO));
+        if (launcherRelaunch && !clearTask) {
+            TaskRecord existing = taskRecord;
+            if (existing == null || existing.needNewTask()) {
+                existing = findTaskRecordByPackageLocked(userId, activityInfo.packageName);
+            }
+            if (existing != null && !existing.needNewTask()) {
+                ActivityRecord top = existing.getTopActivityRecord();
+                mAms.moveTaskToFront(existing.id, 0);
+                Slog.i(TAG, "Launcher relaunch resume task=" + existing.id
+                        + " pkg=" + activityInfo.packageName + " userId=" + userId
+                        + " top=" + (top == null ? null : top.component));
+                if (top != null && top.component.equals(
+                        ComponentUtils.toComponentName(activityInfo))) {
+                    deliverNewIntentLocked(top, intent);
+                }
+                return 0;
+            }
+        }
+
         if (taskRecord == null || taskRecord.needNewTask()) {
             return startActivityInNewTaskLocked(userId, intent, activityInfo, resultTo, launchModeFlags);
         }
@@ -543,6 +573,21 @@ public class ActivityStack {
             for (TaskRecord next : mTasks.values()) {
                 if (userId == next.userId && next.taskAffinity.equals(taskAffinity))
                     return next;
+            }
+            return null;
+        }
+    }
+
+    private TaskRecord findTaskRecordByPackageLocked(int userId, String packageName) {
+        synchronized (mTasks) {
+            for (TaskRecord next : mTasks.values()) {
+                if (userId != next.userId || next.needNewTask()) continue;
+                for (ActivityRecord activity : next.activities) {
+                    if (!activity.finished
+                            && packageName.equals(activity.component.getPackageName())) {
+                        return next;
+                    }
+                }
             }
             return null;
         }

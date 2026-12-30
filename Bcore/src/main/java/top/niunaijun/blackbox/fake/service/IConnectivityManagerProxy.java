@@ -50,8 +50,54 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     public boolean transact(int code, android.os.Parcel data,
                             android.os.Parcel reply, int flags)
             throws android.os.RemoteException {
-        Slog.i(TAG, "transact code=" + code + " (binder wrapped, handler bypassed)");
+        // Binder-wrapped path: asInterface() wrapped this stub in a
+        // real Stub$Proxy, so calls arrive as raw transactions and
+        // never reach the InvocationHandler (live dev-80: Cronet
+        // getNetworkInfoForUid, intercept 0, Parcel.readException).
+        // Rewrite the uid argument in the parcel for the *ForUid
+        // transactions Cronet uses, then forward.
+        try {
+            rewriteUidInParcel(code, data);
+        } catch (Throwable error) {
+            Slog.w(TAG, "transact uid rewrite failed code=" + code, error);
+        }
         return super.transact(code, data, reply, flags);
+    }
+
+    private static int transactionCode(String field) {
+        try {
+            Class<?> stub = Class.forName("android.net.IConnectivityManager$Stub");
+            java.lang.reflect.Field f = stub.getDeclaredField(field);
+            f.setAccessible(true);
+            return f.getInt(null);
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    private void rewriteUidInParcel(int code, android.os.Parcel data) {
+        boolean networkFirst = code == transactionCode("TRANSACTION_getNetworkInfoForUid");
+        boolean uidFirst = code == transactionCode("TRANSACTION_getActiveNetworkForUid")
+                || code == transactionCode("TRANSACTION_isActiveNetworkMeteredForUid")
+                || code == transactionCode("TRANSACTION_getActiveNetworkInfoForUid");
+        if (!networkFirst && !uidFirst) return;
+        int hostUid = top.niunaijun.blackbox.BlackBoxCore.getHostUid();
+        int saved = data.dataPosition();
+        data.setDataPosition(0);
+        data.enforceInterface("android.net.IConnectivityManager");
+        if (networkFirst) {
+            // Network parcelable: read via CREATOR, uid follows.
+            if (data.readInt() != 0) {
+                android.net.Network.CREATOR.createFromParcel(data);
+            }
+        }
+        int uidPos = data.dataPosition();
+        int uid = data.readInt();
+        data.setDataPosition(uidPos);
+        data.writeInt(hostUid);
+        data.setDataPosition(saved);
+        Slog.i(TAG, "transact getNetworkInfoForUid-class code=" + code
+                + " uid " + uid + " -> host " + hostUid);
     }
 
     @Override
