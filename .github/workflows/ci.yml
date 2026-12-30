@@ -74,7 +74,7 @@ jobs:
           echo "APK=${APK}"
           AAPT=$(find "${ANDROID_HOME}/build-tools" -name aapt -type f | sort -V | tail -n 1)
           BADGING=$("${AAPT}" dump badging "${APK}")
-          echo "${BADGING}" | head -n 3
+          echo "${BADGING}" | sed -n "1,3p"
           echo "${BADGING}" | grep -q "package: name='com.vsekat.space'"
           # targetSdk 30 minimum: MANAGE_EXTERNAL_STORAGE eligibility
           # (all-files toggle disabled + no media-only tier at 28).
