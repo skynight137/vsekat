@@ -21,6 +21,7 @@ import top.niunaijun.blackreflection.annotation.BClassName;
 import top.niunaijun.blackreflection.annotation.BConstructor;
 import top.niunaijun.blackreflection.annotation.BField;
 import top.niunaijun.blackreflection.annotation.BMethod;
+import top.niunaijun.blackreflection.annotation.BStaticField;
 
 @BClassName("android.content.pm.PackageParser")
 public interface PackageParser {
@@ -57,7 +58,7 @@ public interface PackageParser {
         android.content.pm.PackageParser.SigningDetails _new(Signature[] signatures, int signatureSchemeVersion,
                                                              Signature[] pastSigningCertificates);
 
-        @BField
+        @BStaticField
         android.content.pm.PackageParser.SigningDetails UNKNOWN();
 
         @BField

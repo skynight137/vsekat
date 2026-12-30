@@ -302,8 +302,9 @@ public final class PackageParserAccess {
 
     @SuppressWarnings("unchecked")
     public static <T> List<T> componentIntents(Object component) {
-        return listOrEmpty(safe("intents",
-                () -> component == null ? null : BRPackageParserComponent.get(component).intents()));
+        List<?> intents = safe("intents",
+                () -> component == null ? null : BRPackageParserComponent.get(component).intents());
+        return intents == null ? new ArrayList<>() : (List<T>) intents;
     }
 
     public static ActivityInfo activityInfo(PackageParser.Activity activity) {
