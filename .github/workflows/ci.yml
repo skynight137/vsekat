@@ -73,9 +73,14 @@ jobs:
           [ -n "${APK}" ] || APK=$(find app/build/outputs/apk/debug -name '*.apk' | head -n 1)
           echo "APK=${APK}"
           AAPT=$(find "${ANDROID_HOME}/build-tools" -name aapt -type f | sort -V | tail -n 1)
-          BADGING=$("${AAPT}" dump badging "${APK}" | head -n 1)
-          echo "${BADGING}"
+          BADGING=$("${AAPT}" dump badging "${APK}")
+          echo "${BADGING}" | head -n 3
           echo "${BADGING}" | grep -q "package: name='com.vsekat.space'"
+          # targetSdk 30 minimum: MANAGE_EXTERNAL_STORAGE eligibility
+          # (all-files toggle disabled + no media-only tier at 28).
+          echo "${BADGING}" | grep -q "targetSdkVersion:'30'"
+          echo "${BADGING}" | grep -q "uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'"
+          echo "${BADGING}" | grep -q "uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'"
           unzip -l "${APK}" | grep -E 'lib/(arm64-v8a|armeabi-v7a)/' | head -5
           unzip -l "${APK}" | grep -q 'lib/arm64-v8a/'
           unzip -l "${APK}" | grep -q 'lib/armeabi-v7a/'

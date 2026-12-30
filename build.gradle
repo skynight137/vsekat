@@ -7,7 +7,13 @@ alias(libs.plugins.android.application) apply false
 
 ext {
     compileSdkVersion = 35
-    targetSdkVersion = 28 
+    // 30 is the minimum for MANAGE_EXTERNAL_STORAGE (all-files
+    // access, added API 30) eligibility: at target 28 the system
+    // Files-and-media screen shows only all-files/don't-allow and
+    // the special-access toggle is disabled. Raising further needs
+    // its own audit (31 exported/PendingIntent, 33 media split,
+    // 34 FGS types) -- do not bump casually, hook engine.
+    targetSdkVersion = 30
 
     minSdk = 21
     versionCode = 100

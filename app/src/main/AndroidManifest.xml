@@ -7,7 +7,10 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- Media-only tier on Android 11/12; no effect on 13+ where
+         READ_MEDIA_* below take over. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <!-- Guest file managers run under the host uid: the host must hold
          all-files + media access or guests see empty/0-byte storage.
          Declared explicitly here (not only via the Bcore library
@@ -36,6 +39,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.BlackBox"
         android:enableOnBackInvokedCallback="true"
+        android:allowNativeHeapPointerTagging="false"
         tools:targetApi="n">
         <activity
             android:name=".view.fake.FollowMyLocationOverlay"

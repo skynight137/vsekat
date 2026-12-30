@@ -15,7 +15,7 @@ for upstream attribution and history.
 - Package: `com.vsekat.space`
 - Version: 0.1.0 (initial VSekat baseline, upstream v4.9)
 - ABIs: `arm64-v8a`, `armeabi-v7a` (no x86/x86_64 — the engine is ARM-only)
-- minSdk 21, targetSdk 28 (see Known gaps), compileSdk 35
+- minSdk 21, targetSdk 30 (see Known gaps), compileSdk 35
 
 ## Inherited features (upstream, as-is)
 
@@ -198,8 +198,22 @@ install over each other; local fallback is 0.1.0 / 100.
   (pinned commit, `scripts/build-dobby-x86.sh`); arm prebuilts are
   vendored. x86_64 guest behaviour is proven only where a live
   emulator run says so.
-- **targetSdk 28** is old and likely load-bearing for hook
-  compatibility; raising it needs its own strategy + evidence.
+- **targetSdk 30** (raised from 28 on 2026-12-30): 30 is the
+  minimum for `MANAGE_EXTERNAL_STORAGE` eligibility — at target 28
+  the system Files-and-media screen showed only
+  all-files/don't-allow (no media-only tier, `READ_MEDIA_*` is
+  API 33+ so it cannot provide one on Android 12) and the
+  All-files-access special-access toggle was disabled. Audit for
+  the bump: scoped storage is enforced at 30 (the virtual external
+  root is app-specific `getExternalFilesDir`, real shared storage
+  needs the all-files grant), package visibility is covered by
+  the declared `QUERY_ALL_PACKAGES`, heap pointer tagging is
+  opted out (`allowNativeHeapPointerTagging=false`) for the
+  native hook engine, non-SDK restrictions rely on the existing
+  HiddenApiBypass exemption. Raising past 30 (31 exported /
+  PendingIntent mutability, 33 media split, 34 FGS types) needs
+  its own audit + live evidence; guest behaviour at 30 is proven
+  only where a live run says so.
 - **Lint is report-only** in CI until the upstream baseline is cleaned.
 - **Dependency supply chain:** official sources only
   (google(), mavenCentral(), gradlePluginPortal()) since
@@ -230,6 +244,9 @@ install over each other; local fallback is 0.1.0 / 100.
   explanation (Later snoozes 3 days), and opens the system
   `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` screen; status is also
   in Settings. Guests share the host uid, so the host grant decides.
+  Files-and-media tiers: all-files (`MANAGE_EXTERNAL_STORAGE`),
+  media-only (`READ_EXTERNAL_STORAGE` maxSdk 32 on Android 11/12,
+  `READ_MEDIA_*` on 13+), don't allow.
 - Guest install source is reported consistently as Play Store
   (`com.android.vending`) in both `getInstallerPackageName` and
   `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)
