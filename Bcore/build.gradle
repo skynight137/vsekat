@@ -85,7 +85,9 @@ dependencies {
     // Maven Central (official source). Unsafe route: meta-reflection
     // exemption is blocked on Android 11+ / targetSdk 30 (live:
     // native=false java=false, guest process killed at attach).
-    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:6.2'
+    // 4.3 is the newest line compatible with compileSdk 35
+    // (6.x AAR metadata requires compileSdk 37).
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
 
 
     testImplementation libs.junit
