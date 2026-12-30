@@ -1003,7 +1003,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class getCurrentUser extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Object blackBox = BRUserInfo.get()._new(BActivityThread.getUserId(), "VSekat", BRUserInfo.get().FLAG_PRIMARY());
+            Object blackBox = BRUserInfo.get()._new(BActivityThread.getUserId(), "VSekat", 1 /* UserInfo.FLAG_PRIMARY, hidden-API safe */);
             return blackBox;
         }
     }

@@ -257,6 +257,9 @@ install over each other; local fallback is 0.1.0 / 100.
   reflection results are null-checked before unboxing (a null
   `getTaskForActivity` result falls back to taskId -1 with a context
   log) and handler failures are logged with message/guest context.
+  ActivityThread H message codes are stable AOSP constants, not
+  reflection: at targetSdk 30 hidden-API enforcement returned null
+  for those static fields and crashed the server process on install.
 - Guest install source is reported consistently as Play Store
   (`com.android.vending`) in both `getInstallerPackageName` and
   `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)

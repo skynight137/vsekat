@@ -22,7 +22,6 @@ import black.android.app.BRActivityManagerNative;
 import black.android.app.BRActivityThread;
 import black.android.app.BRActivityThreadActivityClientRecord;
 import black.android.app.BRActivityThreadCreateServiceData;
-import black.android.app.BRActivityThreadH;
 import black.android.app.BRIActivityManager;
 import black.android.app.servertransaction.BRClientTransaction;
 import black.android.app.servertransaction.BRLaunchActivityItem;
@@ -40,6 +39,13 @@ import top.niunaijun.blackbox.utils.compat.BuildCompat;
 
 public class HCallbackProxy implements IInjectHook, Handler.Callback {
     public static final String TAG = "HCallbackStub";
+    // ActivityThread$H message codes are stable AOSP constants.
+    // Reflecting them broke at targetSdk 30: hidden-API enforcement
+    // returned null for the static fields and unboxing crashed the
+    // :black main thread (Integer.intValue NPE in handleMessage).
+    private static final int H_LAUNCH_ACTIVITY = 100;
+    private static final int H_CREATE_SERVICE = 114;
+    private static final int H_EXECUTE_TRANSACTION = 159;
     private Handler.Callback mOtherCallback;
     private AtomicBoolean mBeing = new AtomicBoolean(false);
 
@@ -72,21 +78,21 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
         if (!mBeing.getAndSet(true)) {
             try {
                 if (BuildCompat.isPie()) {
-                    if (msg.what == BRActivityThreadH.get().EXECUTE_TRANSACTION()) {
+                    if (msg.what == H_EXECUTE_TRANSACTION) {
                         if (handleLaunchActivity(msg.obj)) {
                             getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
                             return true;
                         }
                     }
                 } else {
-                    if (msg.what == BRActivityThreadH.get().LAUNCH_ACTIVITY()) {
+                    if (msg.what == H_LAUNCH_ACTIVITY) {
                         if (handleLaunchActivity(msg.obj)) {
                             getH().sendMessageAtFrontOfQueue(Message.obtain(msg));
                             return true;
                         }
                     }
                 }
-                if (msg.what == BRActivityThreadH.get().CREATE_SERVICE()) {
+                if (msg.what == H_CREATE_SERVICE) {
                     return handleCreateService(msg.obj);
                 }
                 if (mOtherCallback != null) {
