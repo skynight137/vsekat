@@ -25,7 +25,6 @@ import java.util.Set;
 
 import black.android.content.pm.BRApplicationInfoL;
 import black.android.content.pm.BRApplicationInfoN;
-import black.android.content.pm.BRPackageParserSigningDetails;
 import black.android.content.pm.BRSigningInfo;
 import black.android.content.res.BRAssetManager;
 import top.niunaijun.blackbox.BlackBoxCore;
@@ -34,7 +33,9 @@ import top.niunaijun.blackbox.core.env.BEnvironment;
 import top.niunaijun.blackbox.entity.pm.InstallOption;
 import top.niunaijun.blackbox.utils.BzArrayUtils;
 import top.niunaijun.blackbox.utils.BzFileUtils;
+import top.niunaijun.blackbox.utils.Slog;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
+import top.niunaijun.blackbox.utils.compat.PackageParserAccess;
 
 
 @SuppressLint({"SdCardPath", "NewApi"})
@@ -71,7 +72,7 @@ public class PackageManagerCompat {
 
         pi.firstInstallTime = firstInstallTime;
         pi.lastUpdateTime = lastUpdateTime;
-        if (!p.requestedPermissions.isEmpty()) {
+        if (p.requestedPermissions != null && !p.requestedPermissions.isEmpty()) {
             String[] requestedPermissions = new String[p.requestedPermissions.size()];
             p.requestedPermissions.toArray(requestedPermissions);
             pi.requestedPermissions = requestedPermissions;
@@ -94,7 +95,7 @@ public class PackageManagerCompat {
         }
         if ((flags & PackageManager.GET_ACTIVITIES) != 0) {
             pi.activities = null;
-            final int N = p.activities.size();
+            final int N = p.activities == null ? 0 : p.activities.size();
             if (N > 0) {
                 int num = 0;
                 final ActivityInfo[] res = new ActivityInfo[N];
@@ -107,7 +108,7 @@ public class PackageManagerCompat {
         }
         if ((flags & PackageManager.GET_RECEIVERS) != 0) {
             pi.receivers = null;
-            final int N = p.receivers.size();
+            final int N = p.receivers == null ? 0 : p.receivers.size();
             if (N > 0) {
                 int num = 0;
                 final ActivityInfo[] res = new ActivityInfo[N];
@@ -120,7 +121,7 @@ public class PackageManagerCompat {
         }
         if ((flags & PackageManager.GET_SERVICES) != 0) {
             pi.services = null;
-            final int N = p.services.size();
+            final int N = p.services == null ? 0 : p.services.size();
             if (N > 0) {
                 int num = 0;
                 final ServiceInfo[] res = new ServiceInfo[N];
@@ -142,7 +143,7 @@ public class PackageManagerCompat {
         }
         if ((flags & PackageManager.GET_PROVIDERS) != 0) {
             pi.providers = null;
-            final int N = p.providers.size();
+            final int N = p.providers == null ? 0 : p.providers.size();
             if (N > 0) {
                 int num = 0;
                 final ProviderInfo[] res = new ProviderInfo[N];
@@ -158,7 +159,7 @@ public class PackageManagerCompat {
         }
         if ((flags & PackageManager.GET_INSTRUMENTATION) != 0) {
             pi.instrumentation = null;
-            int N = p.instrumentation.size();
+            int N = p.instrumentation == null ? 0 : p.instrumentation.size();
             if (N > 0) {
                 pi.instrumentation = new InstrumentationInfo[N];
                 for (int i = 0; i < N; i++) {
@@ -169,7 +170,7 @@ public class PackageManagerCompat {
         }
         if ((flags & PackageManager.GET_PERMISSIONS) != 0) {
             pi.permissions = null;
-            int N = p.permissions.size();
+            int N = p.permissions == null ? 0 : p.permissions.size();
             if (N > 0) {
                 pi.permissions = new PermissionInfo[N];
                 for (int i = 0; i < N; i++) {
@@ -177,7 +178,7 @@ public class PackageManagerCompat {
                 }
             }
             pi.requestedPermissions = null;
-            N = p.requestedPermissions.size();
+            N = p.requestedPermissions == null ? 0 : p.requestedPermissions.size();
             if (N > 0) {
                 pi.requestedPermissions = new String[N];
                 pi.requestedPermissionsFlags = new int[N];
@@ -207,9 +208,20 @@ public class PackageManagerCompat {
         if (BuildCompat.isPie()) {
             if ((flags & PackageManager.GET_SIGNING_CERTIFICATES) != 0) {
                 if (base == null) {
-                    PackageParser.SigningDetails signingDetails = PackageParser.SigningDetails.UNKNOWN;
-                    BRPackageParserSigningDetails.get(signingDetails)._set_signatures(p.mSigningDetails.signatures);
-                    pi.signingInfo = BRSigningInfo.get()._new(signingDetails);
+                    // Never mutate the shared UNKNOWN singleton (the
+                    // old code also passed a null caller, so the
+                    // signature write silently went nowhere). Build
+                    // a fresh SigningDetails by reflection; denied
+                    // constructors leave signingInfo null, not a
+                    // failed PackageInfo.
+                    android.content.pm.Signature[] signatures =
+                            p.mSigningDetails != null
+                                    && p.mSigningDetails.signatures != null
+                                    ? p.mSigningDetails.signatures : p.mSignatures;
+                    PackageParser.SigningDetails signingDetails =
+                            PackageParserAccess.createSigningDetails(signatures);
+                    pi.signingInfo = signingDetails == null ? null
+                            : BRSigningInfo.get()._new(signingDetails);
                 } else {
                     pi.signingInfo = base.signingInfo;
                 }
@@ -489,6 +501,9 @@ public class PackageManagerCompat {
 
     private static boolean checkUseInstalledOrHidden(int flags, BPackageUserState state,
                                                      ApplicationInfo appInfo) {
+        if (appInfo == null || state == null) {
+            return false;
+        }
         if (AppSystemEnv.isBlackPackage(appInfo.packageName))
             return false;
         
@@ -522,8 +537,14 @@ public class PackageManagerCompat {
 
     public static Resources getResources(Context context, ApplicationInfo appInfo) {
         BPackageSettings ps = BPackageManagerService.get().getBPackageSetting(appInfo.packageName);
-        if (ps != null) {
+        if (ps != null && ps.pkg != null) {
             AssetManager assets = BRAssetManager.get()._new();
+            if (assets == null) {
+                Slog.w("PackageManagerCompat",
+                        "AssetManager reflection denied; resources unavailable for "
+                                + appInfo.packageName);
+                return null;
+            }
             BRAssetManager.get(assets).addAssetPath(ps.pkg.baseCodePath);
             Resources hostRes = context.getResources();
             return new Resources(assets, hostRes.getDisplayMetrics(), hostRes.getConfiguration());

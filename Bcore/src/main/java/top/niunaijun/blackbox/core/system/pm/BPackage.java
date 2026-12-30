@@ -21,6 +21,7 @@ import java.util.ArrayList;
 
 import top.niunaijun.blackbox.entity.pm.InstallOption;
 import top.niunaijun.blackbox.utils.compat.BuildCompat;
+import top.niunaijun.blackbox.utils.compat.PackageParserAccess;
 
 
 public class BPackage implements Parcelable {
@@ -55,8 +56,13 @@ public class BPackage implements Parcelable {
     public InstallOption installOption;
 
     public BPackage(PackageParser.Package aPackage) {
-        this.activities = new ArrayList<>(aPackage.activities.size());
-        for (PackageParser.Activity activity : aPackage.activities) {
+        // All PackageParser member reads go through PackageParserAccess:
+        // direct stub field access is linking access and denied for
+        // max-target-* members at targetSdk 30 (pastSigningCertificates
+        // broke guest install live). Denied optional members degrade
+        // to empty/null instead of failing the install.
+        for (PackageParser.Activity activity : PackageParserAccess.activities(aPackage)) {
+            if (activity == null) continue;
             Activity selfActivity = new Activity(activity);
             for (ActivityIntentInfo intent : selfActivity.intents) {
                 intent.activity = selfActivity;
@@ -65,8 +71,8 @@ public class BPackage implements Parcelable {
             this.activities.add(selfActivity);
         }
 
-        this.receivers = new ArrayList<>(aPackage.receivers.size());
-        for (PackageParser.Activity receiver : aPackage.receivers) {
+        for (PackageParser.Activity receiver : PackageParserAccess.receivers(aPackage)) {
+            if (receiver == null) continue;
             Activity selfReceiver = new Activity(receiver);
             for (ActivityIntentInfo intent : selfReceiver.intents) {
                 intent.activity = selfReceiver;
@@ -75,8 +81,8 @@ public class BPackage implements Parcelable {
             this.receivers.add(selfReceiver);
         }
 
-        this.providers = new ArrayList<>(aPackage.providers.size());
-        for (PackageParser.Provider provider : aPackage.providers) {
+        for (PackageParser.Provider provider : PackageParserAccess.providers(aPackage)) {
+            if (provider == null) continue;
             Provider selfProvider = new Provider(provider);
             for (ProviderIntentInfo intent : selfProvider.intents) {
                 intent.provider = selfProvider;
@@ -85,8 +91,8 @@ public class BPackage implements Parcelable {
             this.providers.add(selfProvider);
         }
 
-        this.services = new ArrayList<>(aPackage.services.size());
-        for (PackageParser.Service service : aPackage.services) {
+        for (PackageParser.Service service : PackageParserAccess.services(aPackage)) {
+            if (service == null) continue;
             Service selfService = new Service(service);
             for (ServiceIntentInfo intent : selfService.intents) {
                 intent.service = selfService;
@@ -95,48 +101,54 @@ public class BPackage implements Parcelable {
             this.services.add(selfService);
         }
 
-        this.instrumentation = new ArrayList<>(aPackage.instrumentation.size());
-        for (PackageParser.Instrumentation instrumentation1 : aPackage.instrumentation) {
+        for (PackageParser.Instrumentation instrumentation1
+                : PackageParserAccess.instrumentation(aPackage)) {
+            if (instrumentation1 == null) continue;
             Instrumentation selfInstrumentation = new Instrumentation(instrumentation1);
             selfInstrumentation.owner = this;
             this.instrumentation.add(selfInstrumentation);
         }
 
-        this.permissions = new ArrayList<>(aPackage.permissions.size());
-        for (PackageParser.Permission permission : aPackage.permissions) {
+        for (PackageParser.Permission permission : PackageParserAccess.permissions(aPackage)) {
+            if (permission == null) continue;
             Permission selfPermission = new Permission(permission);
             selfPermission.owner = this;
             this.permissions.add(selfPermission);
         }
 
-        this.permissionGroups = new ArrayList<>(aPackage.permissionGroups.size());
-        for (PackageParser.PermissionGroup permissionGroup : aPackage.permissionGroups) {
+        for (PackageParser.PermissionGroup permissionGroup
+                : PackageParserAccess.permissionGroups(aPackage)) {
+            if (permissionGroup == null) continue;
             PermissionGroup selfPermissionGroup = new PermissionGroup(permissionGroup);
             selfPermissionGroup.owner = this;
             this.permissionGroups.add(selfPermissionGroup);
         }
 
-        this.requestedPermissions = aPackage.requestedPermissions;
+        this.requestedPermissions = PackageParserAccess.requestedPermissions(aPackage);
         if (BuildCompat.isPie()) {
-            this.mSigningDetails = new SigningDetails(aPackage.mSigningDetails);
+            this.mSigningDetails = new SigningDetails(
+                    PackageParserAccess.signingDetails(aPackage));
             this.mSignatures = this.mSigningDetails.signatures;
+            if (this.mSignatures == null) {
+                this.mSignatures = PackageParserAccess.packageSignatures(aPackage);
+            }
         } else {
-            this.mSignatures = aPackage.mSignatures;
+            this.mSignatures = PackageParserAccess.packageSignatures(aPackage);
         }
-        this.mAppMetaData = aPackage.mAppMetaData;
-        
-        this.packageName = aPackage.packageName;
-        this.mPreferredOrder = aPackage.mPreferredOrder;
-        this.mSharedUserId = aPackage.mSharedUserId;
-        this.usesLibraries = aPackage.usesLibraries;
-        this.usesOptionalLibraries = aPackage.usesOptionalLibraries;
-        this.mVersionCode = aPackage.mVersionCode;
-        this.applicationInfo = aPackage.applicationInfo;
-        this.mVersionName = aPackage.mVersionName;
-        this.baseCodePath = aPackage.baseCodePath;
-        this.mSharedUserLabel = aPackage.mSharedUserLabel;
-        this.configPreferences = aPackage.configPreferences;
-        this.reqFeatures = aPackage.reqFeatures;
+        this.mAppMetaData = PackageParserAccess.appMetaData(aPackage);
+
+        this.packageName = PackageParserAccess.packageName(aPackage);
+        this.mPreferredOrder = PackageParserAccess.preferredOrder(aPackage);
+        this.mSharedUserId = PackageParserAccess.sharedUserId(aPackage);
+        this.usesLibraries = PackageParserAccess.usesLibraries(aPackage);
+        this.usesOptionalLibraries = PackageParserAccess.usesOptionalLibraries(aPackage);
+        this.mVersionCode = PackageParserAccess.versionCode(aPackage);
+        this.applicationInfo = PackageParserAccess.applicationInfo(aPackage);
+        this.mVersionName = PackageParserAccess.versionName(aPackage);
+        this.baseCodePath = PackageParserAccess.baseCodePath(aPackage);
+        this.mSharedUserLabel = PackageParserAccess.sharedUserLabel(aPackage);
+        this.configPreferences = PackageParserAccess.configPreferences(aPackage);
+        this.reqFeatures = PackageParserAccess.reqFeatures(aPackage);
     }
 
     protected BPackage(Parcel in) {
@@ -235,11 +247,10 @@ public class BPackage implements Parcelable {
 
         public Activity(PackageParser.Activity activity) {
             super(activity);
-            this.info = activity.info;
-            if (activity.intents != null) {
-                int size = activity.intents.size();
-                this.intents = new ArrayList<>(size);
-                for (PackageParser.ActivityIntentInfo intent : activity.intents) {
+            this.info = PackageParserAccess.activityInfo(activity);
+            { this.intents = new ArrayList<>();
+                for (PackageParser.ActivityIntentInfo intent : PackageParserAccess.<PackageParser.ActivityIntentInfo>componentIntents(activity)) {
+                    if (intent == null) continue;
                     this.intents.add(new ActivityIntentInfo(intent));
                 }
             }
@@ -262,11 +273,10 @@ public class BPackage implements Parcelable {
 
         public Service(PackageParser.Service service) {
             super(service);
-            info = service.info;
-            if (service.intents != null) {
-                int size = service.intents.size();
-                intents = new ArrayList<>(size);
-                for (PackageParser.ServiceIntentInfo intent : service.intents) {
+            info = PackageParserAccess.serviceInfo(service);
+            { intents = new ArrayList<>();
+                for (PackageParser.ServiceIntentInfo intent : PackageParserAccess.<PackageParser.ServiceIntentInfo>componentIntents(service)) {
+                    if (intent == null) continue;
                     intents.add(new ServiceIntentInfo(intent));
                 }
             }
@@ -289,11 +299,10 @@ public class BPackage implements Parcelable {
 
         public Provider(PackageParser.Provider provider) {
             super(provider);
-            info = provider.info;
-            if (provider.intents != null) {
-                int size = provider.intents.size();
-                intents = new ArrayList<>(size);
-                for (PackageParser.ProviderIntentInfo intent : provider.intents) {
+            info = PackageParserAccess.providerInfo(provider);
+            { intents = new ArrayList<>();
+                for (PackageParser.ProviderIntentInfo intent : PackageParserAccess.<PackageParser.ProviderIntentInfo>componentIntents(provider)) {
+                    if (intent == null) continue;
                     intents.add(new ProviderIntentInfo(intent));
                 }
             }
@@ -316,11 +325,10 @@ public class BPackage implements Parcelable {
 
         public Instrumentation(PackageParser.Instrumentation instrumentation) {
             super(instrumentation);
-            info = instrumentation.info;
-            if (instrumentation.intents != null) {
-                int size = instrumentation.intents.size();
-                this.intents = new ArrayList<>(size);
-                for (PackageParser.IntentInfo intent : instrumentation.intents) {
+            info = PackageParserAccess.instrumentationInfo(instrumentation);
+            { this.intents = new ArrayList<>();
+                for (PackageParser.IntentInfo intent : PackageParserAccess.<PackageParser.IntentInfo>componentIntents(instrumentation)) {
+                    if (intent == null) continue;
                     this.intents.add(new IntentInfo(intent));
                 }
             }
@@ -343,11 +351,10 @@ public class BPackage implements Parcelable {
 
         public Permission(PackageParser.Permission permission) {
             super(permission);
-            this.info = permission.info;
-            if (permission.intents != null) {
-                int size = permission.intents.size();
-                this.intents = new ArrayList<>(size);
-                for (PackageParser.IntentInfo intent : permission.intents) {
+            this.info = PackageParserAccess.permissionInfo(permission);
+            { this.intents = new ArrayList<>();
+                for (PackageParser.IntentInfo intent : PackageParserAccess.<PackageParser.IntentInfo>componentIntents(permission)) {
+                    if (intent == null) continue;
                     this.intents.add(new IntentInfo(intent));
                 }
             }
@@ -370,11 +377,10 @@ public class BPackage implements Parcelable {
 
         public PermissionGroup(PackageParser.PermissionGroup group) {
             super(group);
-            this.info = group.info;
-            if (group.intents != null) {
-                int size = group.intents.size();
-                this.intents = new ArrayList<>(size);
-                for (PackageParser.IntentInfo intent : group.intents) {
+            this.info = PackageParserAccess.permissionGroupInfo(group);
+            { this.intents = new ArrayList<>();
+                for (PackageParser.IntentInfo intent : PackageParserAccess.<PackageParser.IntentInfo>componentIntents(group)) {
+                    if (intent == null) continue;
                     this.intents.add(new IntentInfo(intent));
                 }
             }
@@ -443,12 +449,10 @@ public class BPackage implements Parcelable {
             dest.writeTypedArray(this.signatures, flags);
         }
 
-        public SigningDetails(PackageParser.SigningDetails signingDetails) {
-            if (signingDetails.pastSigningCertificates == null) {
-                this.signatures = signingDetails.signatures;
-            } else {
-                this.signatures = signingDetails.pastSigningCertificates;
-            }
+        public SigningDetails(Object signingDetails) {
+            // Reflection, not direct stub access: pastSigningCertificates
+            // is max-target-o and linking-denied at targetSdk 30.
+            this.signatures = PackageParserAccess.signaturesFromDetails(signingDetails);
         }
 
         protected SigningDetails(Parcel in) {
@@ -479,12 +483,13 @@ public class BPackage implements Parcelable {
 
         public IntentInfo(PackageParser.IntentInfo intentInfo) {
             this.intentFilter = intentInfo;
-            this.hasDefault = intentInfo.hasDefault;
-            this.labelRes = intentInfo.labelRes;
-            this.nonLocalizedLabel = intentInfo.nonLocalizedLabel == null ? null : intentInfo.nonLocalizedLabel.toString();
-            this.icon = intentInfo.icon;
-            this.logo = intentInfo.logo;
-            this.banner = intentInfo.banner;
+            this.hasDefault = PackageParserAccess.intentHasDefault(intentInfo);
+            this.labelRes = PackageParserAccess.intentLabelRes(intentInfo);
+            CharSequence label = PackageParserAccess.intentNonLocalizedLabel(intentInfo);
+            this.nonLocalizedLabel = label == null ? null : label.toString();
+            this.icon = PackageParserAccess.intentIcon(intentInfo);
+            this.logo = PackageParserAccess.intentLogo(intentInfo);
+            this.banner = PackageParserAccess.intentBanner(intentInfo);
         }
 
         public IntentInfo(IntentInfo intentInfo) {
@@ -549,8 +554,8 @@ public class BPackage implements Parcelable {
         }
 
         public Component(PackageParser.Component<?> component) {
-            this.className = component.className;
-            this.metaData = component.metaData;
+            this.className = PackageParserAccess.componentClassName(component);
+            this.metaData = PackageParserAccess.componentMetaData(component);
         }
 
         public ComponentName getComponentName() {

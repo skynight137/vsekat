@@ -262,6 +262,18 @@ install over each other; local fallback is 0.1.0 / 100.
   ActivityThread H message codes are stable AOSP constants, not
   reflection: at targetSdk 30 hidden-API enforcement returned null
   for those static fields and crashed the server process on install.
+- Install-path PackageParser access is reflection-only
+  (`PackageParserAccess`, null-safe fallbacks): direct stub field
+  access is linking access, and at targetSdk 30 the platform denies
+  max-target-* members at link time — live proof was
+  `SigningDetails.pastSigningCertificates` (max-target-o)
+  NoSuchFieldError failing every guest install. Denied optional
+  members degrade to empty/null with a once-per-member log,
+  certificate collection falls back across signatures, missing
+  signer identity is filled from the public archive-info API, and
+  the Java hidden-API exemption always runs alongside the native
+  one in non-main processes (native success alone did not prove
+  the exemption took effect).
 - Guest install source is reported consistently as Play Store
   (`com.android.vending`) in both `getInstallerPackageName` and
   `getInstallSourceInfo`; PairIP-wrapped guests (e.g. X-plore, Chrome)

@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 
+import top.niunaijun.blackbox.utils.compat.PackageParserAccess;
+
 /**
  * Merges components declared in split APK manifests into the base package.
  *
@@ -29,6 +31,9 @@ public final class SplitComponentMerger {
         }
         Set<String> seen = new HashSet<>();
         for (T item : target) {
+            if (item == null) {
+                continue;
+            }
             String k = key.apply(item);
             if (k != null) {
                 seen.add(k);
@@ -36,6 +41,9 @@ public final class SplitComponentMerger {
         }
         int added = 0;
         for (T item : source) {
+            if (item == null) {
+                continue;
+            }
             String k = key.apply(item);
             if (k == null || seen.add(k)) {
                 target.add(item);
@@ -50,16 +58,40 @@ public final class SplitComponentMerger {
         if (base == null || split == null) {
             return 0;
         }
+        // Reflection reads only (PackageParserAccess): direct stub
+        // field access is linking-denied for max-target-* members at
+        // targetSdk 30. Lists are the parser's own lists, so merging
+        // into them mutates the base package as before; a denied list
+        // read degrades to empty and merges nothing for that type.
         int added = 0;
-        added += merge(base.activities, split.activities, a -> a.info.name);
-        added += merge(base.receivers, split.receivers, a -> a.info.name);
-        added += merge(base.services, split.services, s -> s.info.name);
-        added += merge(base.providers, split.providers, p -> p.info.name);
-        added += merge(base.instrumentation, split.instrumentation, i -> i.info.name);
-        added += merge(base.permissions, split.permissions, p -> p.info.name);
-        added += merge(base.permissionGroups, split.permissionGroups, p -> p.info.name);
-        added += merge(base.requestedPermissions, split.requestedPermissions, p -> p);
+        added += merge(PackageParserAccess.activities(base),
+                PackageParserAccess.activities(split),
+                a -> nameOf(PackageParserAccess.activityInfo(a)));
+        added += merge(PackageParserAccess.receivers(base),
+                PackageParserAccess.receivers(split),
+                a -> nameOf(PackageParserAccess.activityInfo(a)));
+        added += merge(PackageParserAccess.services(base),
+                PackageParserAccess.services(split),
+                svc -> nameOf(PackageParserAccess.serviceInfo(svc)));
+        added += merge(PackageParserAccess.providers(base),
+                PackageParserAccess.providers(split),
+                prov -> nameOf(PackageParserAccess.providerInfo(prov)));
+        added += merge(PackageParserAccess.instrumentation(base),
+                PackageParserAccess.instrumentation(split),
+                i -> nameOf(PackageParserAccess.instrumentationInfo(i)));
+        added += merge(PackageParserAccess.permissions(base),
+                PackageParserAccess.permissions(split),
+                perm -> nameOf(PackageParserAccess.permissionInfo(perm)));
+        added += merge(PackageParserAccess.permissionGroups(base),
+                PackageParserAccess.permissionGroups(split),
+                g -> nameOf(PackageParserAccess.permissionGroupInfo(g)));
+        added += merge(PackageParserAccess.requestedPermissions(base),
+                PackageParserAccess.requestedPermissions(split), perm -> perm);
         return added;
+    }
+
+    private static String nameOf(android.content.pm.PackageItemInfo info) {
+        return info == null ? null : info.name;
     }
 
     /** True when any activity/alias declares MAIN + LAUNCHER. */

@@ -43,6 +43,15 @@ public class SplitComponentMergerTest {
     }
 
     @Test
+    public void mergeSkipsNullItemsFromDeniedReflection() {
+        List<String> base = new ArrayList<>(Arrays.asList("A", null));
+        List<String> split = Arrays.asList(null, "B", "A");
+        int added = SplitComponentMerger.merge(base, split, name -> name);
+        assertEquals(1, added);
+        assertEquals(Arrays.asList("A", null, "B"), base);
+    }
+
+    @Test
     public void normalizeAliasTargetClassName() {
         assertEquals("com.chrome.dev.MainActivity",
                 SplitComponentMerger.normalizeClassName("com.chrome.dev", ".MainActivity"));

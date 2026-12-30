@@ -2,6 +2,10 @@ package black.android.content.pm;
 
 import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.ConfigurationInfo;
+import android.content.pm.FeatureInfo;
+import android.content.pm.InstrumentationInfo;
 import android.content.pm.PermissionGroupInfo;
 import android.content.pm.PermissionInfo;
 import android.content.pm.ProviderInfo;
@@ -46,17 +50,57 @@ public interface PackageParser {
 
     @BClassName("android.content.pm.PackageParser$SigningDetails")
     interface SigningDetails {
+        @BConstructor
+        android.content.pm.PackageParser.SigningDetails _new(Signature[] signatures, int signatureSchemeVersion);
+
+        @BConstructor
+        android.content.pm.PackageParser.SigningDetails _new(Signature[] signatures, int signatureSchemeVersion,
+                                                             Signature[] pastSigningCertificates);
+
+        @BField
+        android.content.pm.PackageParser.SigningDetails UNKNOWN();
+
         @BField
         Signature[] pastSigningCertificates();
 
         @BField
         Signature[] signatures();
 
+        @BField
+        Integer signatureSchemeVersion();
+
         @BMethod
         Boolean hasPastSigningCertificates();
 
         @BMethod
         Boolean hasSignatures();
+    }
+
+    @BClassName("android.content.pm.PackageParser$IntentInfo")
+    interface IntentInfo {
+        @BField
+        Boolean hasDefault();
+
+        @BField
+        Integer labelRes();
+
+        @BField
+        CharSequence nonLocalizedLabel();
+
+        @BField
+        Integer icon();
+
+        @BField
+        Integer logo();
+
+        @BField
+        Integer banner();
+    }
+
+    @BClassName("android.content.pm.PackageParser$Instrumentation")
+    interface Instrumentation {
+        @BField
+        InstrumentationInfo info();
     }
 
     @BClassName("android.content.pm.PackageParser$Component")
@@ -69,6 +113,9 @@ public interface PackageParser {
 
         @BField
         List<android.content.IntentFilter> intents();
+
+        @BField
+        Bundle metaData();
     }
 
     @BClassName("android.content.pm.PackageParser$PermissionGroup")
@@ -144,5 +191,35 @@ public interface PackageParser {
 
         @BField
         List services();
+
+        @BField
+        List instrumentation();
+
+        @BField
+        ApplicationInfo applicationInfo();
+
+        @BField
+        String baseCodePath();
+
+        @BField
+        List<ConfigurationInfo> configPreferences();
+
+        @BField
+        Integer mPreferredOrder();
+
+        @BField
+        Integer mSharedUserLabel();
+
+        @BField
+        String mVersionName();
+
+        @BField
+        List<FeatureInfo> reqFeatures();
+
+        @BField
+        List<String> usesLibraries();
+
+        @BField
+        List<String> usesOptionalLibraries();
     }
 }

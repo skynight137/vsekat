@@ -13,6 +13,7 @@ import black.android.content.pm.BRPackageParserLollipop22;
 import black.android.content.pm.BRPackageParserMarshmallow;
 import black.android.content.pm.BRPackageParserNougat;
 import black.android.content.pm.BRPackageParserPie;
+import top.niunaijun.blackbox.utils.Slog;
 
 import static android.os.Build.VERSION_CODES.LOLLIPOP;
 import static android.os.Build.VERSION_CODES.LOLLIPOP_MR1;
@@ -27,6 +28,15 @@ public class PackageParserCompat {
 
 
     public static PackageParser createParser(File packageFile) {
+        PackageParser parser = createParserInternal();
+        if (parser == null) {
+            Slog.e("PackageParserCompat",
+                    "PackageParser construction returned null (hidden-API reflection denied)");
+        }
+        return parser;
+    }
+
+    private static PackageParser createParserInternal() {
         if (API_LEVEL >= M) {
             return BRPackageParserMarshmallow.get()._new();
         } else if (API_LEVEL >= LOLLIPOP_MR1) {
@@ -38,6 +48,10 @@ public class PackageParserCompat {
     }
 
     public static Package parsePackage(PackageParser parser, File packageFile, int flags) throws Throwable {
+        if (parser == null) {
+            throw new IllegalStateException(
+                    "PackageParser construction was denied (hidden-API reflection)");
+        }
         if (API_LEVEL >= M) {
             return BRPackageParserMarshmallow.getWithException(parser).parsePackage(packageFile, flags);
         } else if (API_LEVEL >= LOLLIPOP_MR1) {
@@ -50,19 +64,49 @@ public class PackageParserCompat {
         }
     }
 
-    public static void collectCertificates(PackageParser parser, Package p, int flags) throws Throwable {
-        if (BuildCompat.isPie()) {
-            BRPackageParserPie.getWithException().collectCertificates(p, true);
-        } else if (API_LEVEL >= N) {
-            BRPackageParserNougat.getWithException().collectCertificates(p, flags);
-        } else if (API_LEVEL >= M) {
-            BRPackageParserMarshmallow.getWithException(parser).collectCertificates(p, flags);
-        } else if (API_LEVEL >= LOLLIPOP_MR1) {
-            BRPackageParserLollipop22.getWithException(parser).collectCertificates(p, flags);
-        } else if (API_LEVEL >= LOLLIPOP) {
-            BRPackageParserLollipop.getWithException(parser).collectCertificates(p, flags);
-        } else {
-            BRPackageParser.get(parser).collectCertificates(p, flags);
+    /**
+     * Certificate collection is best-effort with a fallback chain:
+     * a denied hidden method must not fail the whole install when
+     * signatures can still be read from the parsed package or the
+     * public archive-info API (Settings.fillSignaturesFromArchive).
+     * Parse itself stays strict; only this step degrades, logged.
+     */
+    public static void collectCertificates(PackageParser parser, Package p, int flags) {
+        if (p == null) {
+            return;
+        }
+        try {
+            if (BuildCompat.isPie()) {
+                BRPackageParserPie.getWithException().collectCertificates(p, true);
+            } else if (API_LEVEL >= N) {
+                BRPackageParserNougat.getWithException().collectCertificates(p, flags);
+            } else if (API_LEVEL >= M) {
+                BRPackageParserMarshmallow.getWithException(parser).collectCertificates(p, flags);
+            } else if (API_LEVEL >= LOLLIPOP_MR1) {
+                BRPackageParserLollipop22.getWithException(parser).collectCertificates(p, flags);
+            } else if (API_LEVEL >= LOLLIPOP) {
+                BRPackageParserLollipop.getWithException(parser).collectCertificates(p, flags);
+            } else {
+                BRPackageParser.get(parser).collectCertificates(p, flags);
+            }
+            return;
+        } catch (Throwable primary) {
+            // Fall through to the alternate signature below.
+            Slog.w("PackageParserCompat",
+                    "collectCertificates primary route failed: " + primary);
+        }
+        try {
+            // Alternate: int-flags route (pre-Pie shape
+            // still present on many builds), then the Pie static one.
+            if (parser != null) {
+                BRPackageParserNougat.getWithException().collectCertificates(p, flags);
+            } else {
+                BRPackageParserPie.getWithException().collectCertificates(p, true);
+            }
+        } catch (Throwable fallback) {
+            Slog.w("PackageParserCompat",
+                    "collectCertificates fallback failed; signatures may come "
+                            + "from archive info instead: " + fallback);
         }
     }
 }

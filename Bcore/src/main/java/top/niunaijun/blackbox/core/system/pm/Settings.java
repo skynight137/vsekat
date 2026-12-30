@@ -29,6 +29,7 @@ import top.niunaijun.blackbox.core.system.user.BUserHandle;
 import top.niunaijun.blackbox.entity.pm.InstallOption;
 import top.niunaijun.blackbox.utils.BzFileUtils;
 import top.niunaijun.blackbox.utils.Slog;
+import top.niunaijun.blackbox.utils.compat.PackageParserAccess;
 import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
 
 
@@ -344,10 +345,49 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
         }
     }
 
+    /**
+     * Signing reflection can be denied as a class at targetSdk 30
+     * (pastSigningCertificates is max-target-o). When neither the
+     * SigningDetails nor mSignatures read produced signatures, fall
+     * back to the public archive-info API instead of installing a
+     * guest with no signer identity.
+     */
+    private static void fillSignaturesFromArchive(BPackage pkg) {
+        if (pkg == null || (pkg.mSignatures != null && pkg.mSignatures.length > 0)) {
+            return;
+        }
+        String apkPath = pkg.baseCodePath;
+        if (apkPath == null && pkg.applicationInfo != null) {
+            apkPath = pkg.applicationInfo.sourceDir;
+        }
+        if (apkPath == null) {
+            Slog.w(TAG, "No signatures and no APK path for archive fallback: "
+                    + pkg.packageName);
+            return;
+        }
+        try {
+            PackageInfo archive = BlackBoxCore.getPackageManager()
+                    .getPackageArchiveInfo(apkPath, PackageManager.GET_SIGNATURES);
+            if (archive != null && archive.signatures != null
+                    && archive.signatures.length > 0) {
+                pkg.mSignatures = archive.signatures;
+                if (pkg.mSigningDetails != null) {
+                    pkg.mSigningDetails.signatures = archive.signatures;
+                }
+                Slog.i(TAG, "Signatures filled from archive info for " + pkg.packageName);
+            } else {
+                Slog.w(TAG, "Archive info has no signatures for " + pkg.packageName);
+            }
+        } catch (Throwable t) {
+            Slog.w(TAG, "Archive signature fallback failed for " + pkg.packageName, t);
+        }
+    }
+
     BPackageSettings getPackageLPw(String name, PackageParser.Package aPackage, InstallOption installOption) {
         BPackageSettings pkgSettings;
         BPackageSettings origSettings = new BPackageSettings();
         origSettings.pkg = new BPackage(aPackage);
+        fillSignaturesFromArchive(origSettings.pkg);
         origSettings.pkg.installOption = installOption;
         origSettings.installOption = installOption;
         origSettings.pkg.mExtras = origSettings;
@@ -788,13 +828,17 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
                     continue;
                 }
                 PackageParser.Package split = parserApk(splitPath);
-                if (split != null && aPackage.packageName.equals(split.packageName)) {
+                if (split != null && java.util.Objects.equals(
+                        PackageParserAccess.packageName(aPackage),
+                        PackageParserAccess.packageName(split))) {
                     SplitComponentMerger.mergePackage(aPackage, split);
                 }
             }
         }
-        aPackage.applicationInfo = BlackBoxCore.getPackageManager().getPackageInfo(aPackage.packageName, 0).applicationInfo;
-        return getPackageLPw(aPackage.packageName, aPackage, option);
+        String parsedPackageName = PackageParserAccess.packageName(aPackage);
+        PackageParserAccess.setApplicationInfo(aPackage,
+                BlackBoxCore.getPackageManager().getPackageInfo(parsedPackageName, 0).applicationInfo);
+        return getPackageLPw(parsedPackageName, aPackage, option);
     }
 
     public void removePackage(String packageName) {
@@ -805,6 +849,10 @@ import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
         try {
             PackageParser parser = PackageParserCompat.createParser(new File(file));
             PackageParser.Package aPackage = PackageParserCompat.parsePackage(parser, new File(file), 0);
+            if (!PackageParserAccess.isUsable(aPackage)) {
+                Slog.e(TAG, "parserApk: no readable packageName for " + file);
+                return null;
+            }
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable t) {

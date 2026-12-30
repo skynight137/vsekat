@@ -1687,12 +1687,19 @@ public class BlackBoxCore extends ClientConfiguration {
                 Slog.w(TAG, "HiddenApiBypass.unseal failed: " + t.getMessage());
             }
         } else {
-            if (!NativeCore.disableHiddenApi()) {
-                try {
-                    HiddenApiBypass.unseal(context);
-                } catch (Throwable t) {
-                    Slog.w(TAG, "HiddenApiBypass.unseal failed: " + t.getMessage());
-                }
+            boolean nativeDisabled = NativeCore.disableHiddenApi();
+            // Always also run the Java exemption: the native route
+            // reports success when its symbol resolves, which does
+            // not prove the exemption took effect on every ROM
+            // (targetSdk 30 install failures showed denied hidden
+            // members in the server process). unseal is idempotent
+            // and verifies a hidden member is reachable.
+            try {
+                boolean unsealed = HiddenApiBypass.unseal(context);
+                Slog.i(TAG, "Hidden-API exemption native=" + nativeDisabled
+                        + " java=" + unsealed);
+            } catch (Throwable t) {
+                Slog.w(TAG, "HiddenApiBypass.unseal failed: " + t.getMessage());
             }
 
             try {

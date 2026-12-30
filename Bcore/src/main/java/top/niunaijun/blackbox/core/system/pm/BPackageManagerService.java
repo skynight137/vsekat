@@ -52,6 +52,7 @@ import top.niunaijun.blackbox.entity.pm.InstalledPackage;
 import top.niunaijun.blackbox.utils.AbiUtils;
 import top.niunaijun.blackbox.utils.BzFileUtils;
 import top.niunaijun.blackbox.utils.Slog;
+import top.niunaijun.blackbox.utils.compat.PackageParserAccess;
 import top.niunaijun.blackbox.utils.compat.PackageParserCompat;
 
 
@@ -1488,41 +1489,46 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 return result.installError("parser apk error.");
             }
             mergeSplitComponents(aPackage, splitApkPaths);
-            if (aPackage.applicationInfo != null && selectedSplits != null
+            // Reflection reads only: direct PackageParser stub access
+            // is linking-denied for max-target-* members at target30.
+            String parsedPackageName = PackageParserAccess.packageName(aPackage);
+            ApplicationInfo parsedApplicationInfo =
+                    PackageParserAccess.applicationInfo(aPackage);
+            if (parsedApplicationInfo != null && selectedSplits != null
                     && !selectedSplits.isEmpty()) {
-                int parserSplitCount = aPackage.applicationInfo.splitSourceDirs == null
-                        ? 0 : aPackage.applicationInfo.splitSourceDirs.length;
-                aPackage.applicationInfo.splitSourceDirs = ApksSplitSourcePaths.resolve(
-                        selectedSplits, aPackage.applicationInfo.splitSourceDirs);
-                aPackage.applicationInfo.splitPublicSourceDirs =
-                        aPackage.applicationInfo.splitSourceDirs.clone();
-                Slog.i(TAG, "APKS bundle split handoff: package=" + aPackage.packageName
+                int parserSplitCount = parsedApplicationInfo.splitSourceDirs == null
+                        ? 0 : parsedApplicationInfo.splitSourceDirs.length;
+                parsedApplicationInfo.splitSourceDirs = ApksSplitSourcePaths.resolve(
+                        selectedSplits, parsedApplicationInfo.splitSourceDirs);
+                parsedApplicationInfo.splitPublicSourceDirs =
+                        parsedApplicationInfo.splitSourceDirs.clone();
+                Slog.i(TAG, "APKS bundle split handoff: package=" + parsedPackageName
                         + " selected=" + selectedSplits.size()
                         + " parser=" + parserSplitCount
-                        + " nativeAndCodeInputs=" + aPackage.applicationInfo.splitSourceDirs.length);
+                        + " nativeAndCodeInputs=" + parsedApplicationInfo.splitSourceDirs.length);
             }
-            result.packageName = aPackage.packageName;
+            result.packageName = parsedPackageName;
 
             if (option.isFlag(InstallOption.FLAG_SYSTEM)) {
-                aPackage.applicationInfo = hostApplicationInfo;
+                PackageParserAccess.setApplicationInfo(aPackage, hostApplicationInfo);
             }
             synchronized (mPackages) {
-                previousSettings = mPackages.get(aPackage.packageName);
+                previousSettings = mPackages.get(parsedPackageName);
                 if (previousSettings != null) {
                     previousUserStates = copyUserStates(previousSettings.userState);
                 }
             }
             if (previousSettings == null) {
                 enabledStateSnapshot = mEnabledSettings.snapshotPackageOverrides(
-                        aPackage.packageName, null);
+                        parsedPackageName, null);
             } else if (!previousSettings.getInstalled(userId)) {
                 enabledStateSnapshot = mEnabledSettings.snapshotPackageOverrides(
-                        aPackage.packageName, userId);
+                        parsedPackageName, userId);
             }
             if (enabledStateSnapshot != null) {
                 if (!mEnabledSettings.beginInstallTransaction(enabledStateSnapshot, userId)) {
                     return result.installError("Could not persist enabled-state recovery data for "
-                            + aPackage.packageName + "; installation was not started.");
+                            + parsedPackageName + "; installation was not started.");
                 }
                 enabledStateTransactionStarted = true;
             }
@@ -1530,24 +1536,24 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             appIdRegistrySnapshot = mSettings.snapshotAppIdRegistryLPw();
             if (previousSettings == null) {
                     boolean packageDirectoryExistedBefore = BEnvironment.getAppDir(
-                            aPackage.packageName).exists();
+                            parsedPackageName).exists();
                 mSettings.beginFirstInstallAppIdTransaction(
-                        aPackage.packageName, aPackage.mSharedUserId, userId,
+                        parsedPackageName, PackageParserAccess.sharedUserId(aPackage), userId,
                         packageDirectoryExistedBefore);
                 appIdRegistryJournalActive = true;
             }
-            bPackageSettings = mSettings.getPackageLPw(aPackage.packageName, aPackage, option);
+            bPackageSettings = mSettings.getPackageLPw(parsedPackageName, aPackage, option);
             bPackageSettings.setRestoreInstallId(restoreInstallId);
             installingSettings = bPackageSettings;
 
             
-            BProcessManagerService.get().killPackageAsUser(aPackage.packageName, userId);
+            BProcessManagerService.get().killPackageAsUser(parsedPackageName, userId);
 
-            packageDir = BEnvironment.getAppDir(aPackage.packageName);
+            packageDir = BEnvironment.getAppDir(parsedPackageName);
             if (packageDir.exists()) {
                 BzFileUtils.mkdirs(BEnvironment.getCacheDir());
                 packageBackup = new File(BEnvironment.getCacheDir(),
-                        "install_backup_" + aPackage.packageName + "_" + UUID.randomUUID());
+                        "install_backup_" + parsedPackageName + "_" + UUID.randomUUID());
                 if (packageBackup.exists()) {
                     return result.installError("Could not preserve the existing package files.");
                 }
@@ -1578,13 +1584,13 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 if (!bPackageSettings.save()) {
                     return result.installError("Could not persist installed package settings.");
                 }
-                mPackages.put(aPackage.packageName, bPackageSettings);
+                mPackages.put(parsedPackageName, bPackageSettings);
                 packageSettingsPublished = true;
             }
             if (!bPackageSettings.getInstalled(userId)) {
                 return result.installError("Installed package settings could not be loaded.");
             }
-            if (!isUsablePackageDirectory(aPackage.packageName, packageDir)) {
+            if (!isUsablePackageDirectory(parsedPackageName, packageDir)) {
                 return result.installError("Installed package settings or code files could not be verified.");
             }
             componentResolverTouched = true;
@@ -1593,20 +1599,20 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
             }
             mComponentResolver.addAllComponents(bPackageSettings.pkg);
             if (!clearStaleEnabledStatesBeforeInstall(
-                    aPackage.packageName, previousSettings, userId)) {
+                    parsedPackageName, previousSettings, userId)) {
                 return result.installError(
-                        "Could not clear stale enabled settings for " + aPackage.packageName);
+                        "Could not clear stale enabled settings for " + parsedPackageName);
             }
             if (enabledStateTransactionStarted && !mEnabledSettings.finishInstallTransaction()) {
                 return result.installError("Could not clear enabled-state recovery data for "
-                        + aPackage.packageName);
+                        + parsedPackageName);
             }
             enabledStateTransactionStarted = false;
             packageInstallCommitted = true;
             if (appIdRegistryJournalActive) {
                 if (!mSettings.clearFirstInstallAppIdTransaction()) {
                     Slog.e(TAG, "Could not clear committed first-install AppId journal for "
-                            + aPackage.packageName + "; startup recovery will verify package settings");
+                            + parsedPackageName + "; startup recovery will verify package settings");
                 } else {
                     appIdRegistryJournalActive = false;
                 }
@@ -2005,6 +2011,10 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         try {
             PackageParser parser = PackageParserCompat.createParser(new File(file));
             PackageParser.Package aPackage = PackageParserCompat.parsePackage(parser, new File(file), 0);
+            if (!PackageParserAccess.isUsable(aPackage)) {
+                Slog.e(TAG, "parserApk: no readable packageName for " + file);
+                return null;
+            }
             PackageParserCompat.collectCertificates(parser, aPackage, 0);
             return aPackage;
         } catch (Throwable t) {
@@ -2028,13 +2038,15 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 continue;
             }
             PackageParser.Package split = parserApk(splitPath);
-            if (split == null || !aPackage.packageName.equals(split.packageName)) {
+            if (split == null || !java.util.Objects.equals(
+                        PackageParserAccess.packageName(aPackage),
+                        PackageParserAccess.packageName(split))) {
                 continue;
             }
             int added = SplitComponentMerger.mergePackage(aPackage, split);
             if (added > 0) {
                 Slog.i(TAG, "Merged " + added + " split components for "
-                        + aPackage.packageName + " from " + new File(splitPath).getName());
+                        + PackageParserAccess.packageName(aPackage) + " from " + new File(splitPath).getName());
             }
         }
     }
