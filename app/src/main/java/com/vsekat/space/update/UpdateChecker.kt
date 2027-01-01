@@ -15,7 +15,7 @@ import java.security.MessageDigest
  * the app opens and notifies once per new version; the user
  * decides whether to download/install. Nothing installs by
  * itself. Source is only our official releases:
- * github.com/skynight137/vsekat. Beta = rolling `dev` prerelease,
+ * github.com/xi-mobiles/vsekat. Beta = rolling `dev` prerelease,
  * Stable = Latest official release (may not exist yet).
  * sha256 from update.json is verified before the install prompt.
  */
@@ -32,7 +32,7 @@ data class UpdateInfo(
         get() = "$RELEASES/download/$tag/$apk"
 
     companion object {
-        const val RELEASES = "https://github.com/skynight137/vsekat/releases"
+        const val RELEASES = "https://github.com/xi-mobiles/vsekat/releases"
     }
 }
 

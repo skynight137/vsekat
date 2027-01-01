@@ -119,7 +119,7 @@ for upstream attribution and history.
   Channel in Settings: Beta (rolling `dev` prerelease, default
   while no official release exists) or Stable (Latest official;
   shows "not available yet" until the first one). Source is only
-  `github.com/skynight137/vsekat` releases; sha256 from
+  `github.com/xi-mobiles/vsekat` releases; sha256 from
   `update.json` is verified before Android's install prompt.
   Toggle in Settings → Check for updates; manual "Check for
   updates now" also there
@@ -153,7 +153,7 @@ tracked per release, not assumed from this list.
 - **Official:** manual batch releases only, asset `VSekat-<tag>.apk`
   (+ `.sha256`, `update.json`), published after device e2e on the
   owner's word. Merges never auto-publish a Latest release.
-- **Obtainium:** add `https://github.com/skynight137/vsekat`, pick the
+- **Obtainium:** add `https://github.com/xi-mobiles/vsekat`, pick the
   `dev` prerelease for trials or official tags for stable; the stable
   asset name `VSekat-<tag>.apk` is Obtainium-friendly.
 
