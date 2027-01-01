@@ -52,5 +52,5 @@ if [ -z "${SUBJECTS}" ]; then
   printf '\n- No code changes since %s (rebuild/republish).\n' "${PREV:-previous release}"
 fi
 if [ -n "${PREV}" ]; then
-  printf '\nFull changelog: https://github.com/skynight137/vsekat/compare/%s...%s\n' "${PREV}" "${TAG}"
+  printf '\nFull changelog: https://github.com/xi-mobiles/vsekat/compare/%s...%s\n' "${PREV}" "${TAG}"
 fi

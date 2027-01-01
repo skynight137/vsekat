@@ -242,7 +242,7 @@
     <string name="search_hint">Search</string>
     <string name="search_close">Close search</string>
     <string name="auto_update">Check for updates</string>
-    <string name="auto_update_summary">Check when VSekat opens and notify once when a new version exists. You decide whether to download and install; nothing installs by itself. Source: github.com/skynight137/vsekat releases only, sha256 verified before install.</string>
+    <string name="auto_update_summary">Check when VSekat opens and notify once when a new version exists. You decide whether to download and install; nothing installs by itself. Source: github.com/xi-mobiles/vsekat releases only, sha256 verified before install.</string>
     <string name="update_channel">Update channel</string>
     <string name="check_update">Check for updates now</string>
     <string name="check_update_summary">Check now; if a newer build exists you choose whether to install it</string>

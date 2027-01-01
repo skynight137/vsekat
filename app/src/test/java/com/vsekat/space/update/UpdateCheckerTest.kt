@@ -23,7 +23,7 @@ class UpdateCheckerTest {
         assertEquals("dev", info.tag)
         assertEquals("abc123", info.sha256)
         assertEquals(
-            "https://github.com/skynight137/vsekat/releases/download/dev/VSekat-dev.apk",
+            "https://github.com/xi-mobiles/vsekat/releases/download/dev/VSekat-dev.apk",
             info.downloadUrl
         )
     }
@@ -55,11 +55,11 @@ class UpdateCheckerTest {
     @Test
     fun channelUrlsPointAtOfficialReleasesOnly() {
         assertEquals(
-            "https://github.com/skynight137/vsekat/releases/download/dev/update.json",
+            "https://github.com/xi-mobiles/vsekat/releases/download/dev/update.json",
             UpdateChecker.updateJsonUrl(UpdateChecker.CHANNEL_BETA)
         )
         assertEquals(
-            "https://github.com/skynight137/vsekat/releases/latest/download/update.json",
+            "https://github.com/xi-mobiles/vsekat/releases/latest/download/update.json",
             UpdateChecker.updateJsonUrl(UpdateChecker.CHANNEL_STABLE)
         )
     }
